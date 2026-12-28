@@ -1,0 +1,2713 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>locked.in — study together. actually finish.</title>
+  <!-- PWA Meta Tags -->
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="locked.in" />
+  <link rel="manifest" href="manifest.json" />
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- PDF.js via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+  </script>
+  <style>
+    /* 3D Flashcard Flip Animation */
+    .perspective { perspective: 1000px; }
+    .flip-inner { transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1); transform-style: preserve-3d; }
+    .flipped .flip-inner { transform: rotateY(180deg); }
+    .flip-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    .flip-back { transform: rotateY(180deg); }
+
+    /* Live indicator pulse */
+    @keyframes pulse-live {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+    .live-dot { animation: pulse-live 1.8s infinite ease-in-out; }
+
+    /* Lined paper aesthetic for Journalling Book Corner */
+    .lined-paper {
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent,
+        transparent 31px,
+        rgba(148, 163, 184, 0.22) 32px
+      );
+      line-height: 32px;
+    }
+
+    /* Hide scrollbar utility for mobile horizontal tabs */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Smooth scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans min-h-screen antialiased transition-colors duration-200">
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- =====================================================
+       1. FULL LOGIN / SIGN-UP PAGE & ADMIN LOGIN
+  ====================================================== -->
+  <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-indigo-50 via-white to-violet-50 dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950/40">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden">
+      <div class="p-6 sm:p-8">
+        <!-- Brand Header -->
+        <div class="flex items-center justify-between mb-6">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-500/30">
+              <i data-lucide="lock" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h1 class="text-xl font-extrabold tracking-tight lowercase">locked<span class="text-indigo-600 dark:text-indigo-400">.in</span></h1>
+              <p class="text-xs text-slate-500 dark:text-slate-400 font-medium lowercase">study together. actually finish.</p>
+            </div>
+          </div>
+          <button type="button" onclick="window.toggleTheme()" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors" title="Toggle Theme">
+            <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+            <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+          </button>
+        </div>
+
+        <!-- Auth Mode Toggle -->
+        <div class="grid grid-cols-2 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800 mb-5">
+          <button type="button" id="auth-tab-signup" onclick="window.setAuthMode('signup')" class="py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm transition-all">Sign Up</button>
+          <button type="button" id="auth-tab-login" onclick="window.setAuthMode('login')" class="py-2 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400 transition-all">Log In</button>
+        </div>
+
+        <!-- Sign Up / Login Form -->
+        <form id="auth-form" onsubmit="window.handleAuthSubmit(event)" class="space-y-3.5">
+          <div id="auth-name-wrap">
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Full Name</label>
+            <input type="text" id="auth-name" placeholder="e.g., Arjun Mehta" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Email Address</label>
+            <input type="email" id="auth-email" required placeholder="student@locked.in" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Password</label>
+            <input type="password" id="auth-password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div id="auth-extra-wrap" class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Class / Grade</label>
+              <select id="auth-grade" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="Class 6">Class 6</option>
+                <option value="Class 7">Class 7</option>
+                <option value="Class 8" selected>Class 8</option>
+                <option value="Class 9">Class 9</option>
+                <option value="Class 10">Class 10</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Avatar</label>
+              <select id="auth-avatar" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="🚀">🚀 Rocket</option>
+                <option value="🧠">🧠 Brain</option>
+                <option value="📚">📚 Books</option>
+                <option value="⚡">⚡ Lightning</option>
+                <option value="🎯">🎯 Target</option>
+                <option value="🔬">🔬 Science</option>
+                <option value="🌟">🌟 Star</option>
+                <option value="🎧">🎧 Focus</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="submit" id="auth-submit-btn" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg shadow-indigo-500/25 transition-all active:scale-[0.98] mt-2">
+            Create Account &amp; Lock In
+          </button>
+        </form>
+
+        <div class="my-4 flex items-center gap-3">
+          <div class="h-px flex-1 bg-slate-200 dark:bg-slate-800"></div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Or</span>
+          <div class="h-px flex-1 bg-slate-200 dark:bg-slate-800"></div>
+        </div>
+
+        <button type="button" onclick="window.continueAsDemo()" class="w-full py-3 rounded-2xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 font-bold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98]">
+          <span>⚡</span> Continue as Demo Student
+        </button>
+
+        <div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-center">
+          <button type="button" onclick="window.openAdminPinModal()" class="text-xs font-bold text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 flex items-center gap-1.5 transition-colors">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Creator / Admin Login
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       MAIN APP SHELL
+  ====================================================== -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col pb-20 md:pb-8">
+    <!-- HEADER -->
+    <header class="sticky top-0 z-40 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <i data-lucide="lock" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 class="text-base font-extrabold tracking-tight lowercase truncate">locked<span class="text-indigo-600 dark:text-indigo-400">.in</span></h1>
+              <span id="cloud-status-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 live-dot"></span> Connecting...
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
+              Room: <span id="header-room-code" class="font-bold text-indigo-600 dark:text-indigo-400">NONE</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-xs font-bold border border-amber-200/60 dark:border-amber-800/50">
+            ⚡ <span id="header-xp">0</span> XP
+          </span>
+
+          <button onclick="window.toggleTheme()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors" title="Toggle Theme">
+            <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+            <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+          </button>
+
+          <button onclick="window.openProfileModal()" class="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors" title="Profile">
+            <span id="header-avatar" class="w-7 h-7 rounded-full bg-indigo-600 text-white text-sm flex items-center justify-center">🚀</span>
+            <span id="header-username" class="hidden sm:inline text-xs font-bold text-slate-800 dark:text-slate-100 max-w-[90px] truncate">Student</span>
+          </button>
+
+          <button id="header-admin-btn" onclick="window.switchTab('admin')" class="hidden px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all" title="Admin Corner">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Admin</span>
+          </button>
+
+          <button onclick="window.logoutUser()" class="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 transition-colors" title="Log Out">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- DESKTOP TAB BAR -->
+      <div class="hidden md:block border-t border-slate-100 dark:border-slate-800/80 bg-white/70 dark:bg-slate-900/70">
+        <nav class="max-w-7xl mx-auto px-6 flex items-center gap-1 py-1.5 overflow-x-auto no-scrollbar" aria-label="Primary Tabs">
+          <button data-tab="group" class="desktop-tab-btn px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all shrink-0">
+            <i data-lucide="users" class="w-4 h-4"></i> group study
+          </button>
+          <button data-tab="studio" class="desktop-tab-btn px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all shrink-0">
+            <i data-lucide="mic" class="w-4 h-4"></i> lecture studio
+          </button>
+          <button data-tab="ai" class="desktop-tab-btn px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all shrink-0">
+            <i data-lucide="sparkles" class="w-4 h-4"></i> ai clarifier
+          </button>
+          <button data-tab="formulae" class="desktop-tab-btn px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all shrink-0">
+            <i data-lucide="sigma" class="w-4 h-4"></i> formulae
+          </button>
+          <button data-tab="planner" class="desktop-tab-btn px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all shrink-0">
+            <i data-lucide="check-square" class="w-4 h-4"></i> planner
+          </button>
+          <button data-tab="journal" class="desktop-tab-btn px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all shrink-0">
+            <i data-lucide="book-open" class="w-4 h-4"></i> journal
+          </button>
+          <button data-tab="schedule" class="desktop-tab-btn px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all shrink-0">
+            <i data-lucide="calendar-days" class="w-4 h-4"></i> exams &amp; pdf
+          </button>
+          <button data-tab="doubts" class="desktop-tab-btn px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all shrink-0">
+            <i data-lucide="message-square-heart" class="w-4 h-4"></i> doubts
+          </button>
+          <button data-tab="flashcards" class="desktop-tab-btn px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all shrink-0">
+            <i data-lucide="layers" class="w-4 h-4"></i> flashcards
+          </button>
+          <button data-tab="timer" class="desktop-tab-btn px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all shrink-0">
+            <i data-lucide="timer" class="w-4 h-4"></i> timer
+          </button>
+          <button data-tab="admin" id="desktop-admin-tab" class="hidden desktop-tab-btn px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all text-rose-600 dark:text-rose-400 shrink-0">
+            <i data-lucide="shield-check" class="w-4 h-4"></i> admin
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+      <!-- =====================================================
+           TAB 3: GROUP STUDY ROOMS & LIVE CHAT (ZERO FAKE/AI USERS)
+      ====================================================== -->
+      <section id="tab-group" class="tab-panel space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="text-2xl font-extrabold tracking-tight lowercase">group study rooms</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400">real students only. zero bots, zero fake chat.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Join by Code bar -->
+            <form onsubmit="window.joinByCodeSubmit(event)" class="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl p-1 pl-3 shadow-sm">
+              <input type="text" id="join-code-input" placeholder="Join by code..." class="w-28 sm:w-32 bg-transparent text-xs font-bold uppercase focus:outline-none placeholder:normal-case placeholder:font-normal placeholder:text-slate-400" />
+              <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold transition-colors">
+                Join
+              </button>
+            </form>
+            <!-- Prominent + Create Room button -->
+            <button onclick="window.openCreateRoomModal()" class="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-indigo-500/25 transition-all active:scale-95">
+              <i data-lucide="plus" class="w-4 h-4"></i> + Create Room
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Sidebar: Public Global Rooms + Live Room Members -->
+          <div class="lg:col-span-4 space-y-4">
+            <!-- Available Global Rooms List -->
+            <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col max-h-[260px]">
+              <div class="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-slate-800">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                  <i data-lucide="globe" class="w-3.5 h-3.5 text-emerald-500"></i> Global &amp; Your Rooms
+                </h3>
+                <span id="rooms-count" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0</span>
+              </div>
+              <div id="global-rooms-list" class="mt-2.5 space-y-2 overflow-y-auto flex-1"></div>
+            </div>
+
+            <!-- Live Room Members Sidebar (ONLY REAL USERS) -->
+            <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col max-h-[280px]">
+              <div class="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-slate-800">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500 live-dot"></span>
+                  In <span id="sidebar-room-code" class="text-indigo-600 dark:text-indigo-400">NONE</span>
+                </h3>
+                <span id="room-member-count" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0</span>
+              </div>
+              <div id="group-members-list" class="mt-2.5 space-y-2 overflow-y-auto flex-1"></div>
+            </div>
+          </div>
+
+          <!-- Real-Time Live Chat -->
+          <div class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col h-[560px] overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                  <i data-lucide="message-circle" class="w-4 h-4"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <h3 id="chat-room-title" class="text-sm font-extrabold truncate">No Room Selected</h3>
+                    <span id="chat-room-visibility-badge" class="hidden px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider"></span>
+                  </div>
+                  <p class="text-[11px] text-slate-400 truncate">
+                    <span id="chat-room-subject">General</span> • Code: <span id="chat-room-code-sub" class="font-bold">—</span>
+                  </p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-[11px] font-bold text-indigo-700 dark:text-indigo-300">
+                  <i data-lucide="timer" class="w-3 h-3"></i> <span id="room-synced-timer">25:00</span>
+                </span>
+                <button onclick="window.copyActiveRoomCode()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[11px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1 transition-colors">
+                  <i data-lucide="copy" class="w-3 h-3"></i> Copy Code
+                </button>
+              </div>
+            </div>
+
+            <div id="group-messages-list" class="flex-1 p-4 sm:p-5 overflow-y-auto space-y-3 bg-slate-50/50 dark:bg-slate-950/30"></div>
+
+            <!-- Selected File Attachment Preview Bar -->
+            <div id="chat-attachment-preview" class="hidden px-4 py-2 border-t border-slate-100 dark:border-slate-800 bg-indigo-50/60 dark:bg-indigo-950/30 flex items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2 min-w-0">
+                <i data-lucide="paperclip" class="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0"></i>
+                <span id="chat-attachment-name" class="font-bold truncate text-slate-700 dark:text-slate-200"></span>
+                <span id="chat-attachment-size" class="text-[10px] text-slate-400 shrink-0"></span>
+              </div>
+              <button type="button" onclick="window.clearPendingChatFile()" class="p-1 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-900/40 text-rose-600 dark:text-rose-400 font-bold" title="Remove attachment">✕</button>
+            </div>
+
+            <form onsubmit="window.sendGroupMessage(event)" class="p-3 sm:p-4 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center gap-2">
+              <input type="file" id="chat-file-input" class="hidden" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.doc,.docx" onchange="window.handleChatFileSelect(event)" />
+              <button type="button" onclick="document.getElementById('chat-file-input').click()" class="p-2.5 rounded-2xl bg-slate-100 hover:bg-indigo-100 dark:bg-slate-800 dark:hover:bg-indigo-950/60 text-slate-600 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-400 transition-colors shrink-0" title="Attach PDF, Image, or Document (max 750 KB)">
+                <i data-lucide="paperclip" class="w-4 h-4"></i>
+              </button>
+              <input type="text" id="group-chat-input" placeholder="Message classmates or attach a PDF/image..." class="flex-1 px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" autocomplete="off" />
+              <button type="submit" class="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm flex items-center gap-1.5 shadow-sm transition-all active:scale-95 shrink-0">
+                <i data-lucide="send" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">Send</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           NEW TAB: LECTURE STUDIO (VOICE RECORDER + AI GENERATOR)
+      ====================================================== -->
+      <section id="tab-studio" class="tab-panel hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="text-2xl font-extrabold tracking-tight lowercase flex items-center gap-2">
+              <span class="text-rose-500">🎙️</span> lecture studio
+            </h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400">record lectures or read notes aloud to generate notes, flashcards &amp; an explainer video.</p>
+          </div>
+          <select id="studio-subject" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold self-start sm:self-auto">
+            <option value="Science">Science</option>
+            <option value="Math">Math</option>
+            <option value="History">History</option>
+            <option value="English">English</option>
+            <option value="General">General</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Recorder & Live Transcript -->
+          <div class="lg:col-span-6 space-y-4">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                  <button type="button" id="studio-record-btn" onclick="window.toggleLectureRecording()" class="px-5 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-2 shadow-lg shadow-rose-500/25 transition-all active:scale-95">
+                    <span id="studio-record-dot" class="w-2.5 h-2.5 rounded-full bg-white"></span>
+                    <span id="studio-record-label">Start Recording</span>
+                  </button>
+                  <span id="studio-timer" class="text-sm font-extrabold tabular-nums text-slate-600 dark:text-slate-300">00:00</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="window.insertDemoTranscript()" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 text-[11px] font-bold transition-colors">⚡ Demo Lecture</button>
+                  <button type="button" onclick="window.clearStudioTranscript()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-bold transition-colors">Clear</button>
+                </div>
+              </div>
+
+              <p id="studio-mic-status" class="text-[11px] text-slate-400 font-medium">Ready to listen via browser microphone, or type/paste your lecture transcript below.</p>
+
+              <textarea id="studio-transcript" rows="10" placeholder="Your live voice transcript will appear here as you speak... (You can also edit or paste notes directly here!)" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                <button type="button" onclick="window.generateStudioContent('notes')" class="py-3 px-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-95">
+                  <i data-lucide="file-text" class="w-4 h-4"></i> Generate Notes
+                </button>
+                <button type="button" onclick="window.generateStudioContent('flashcards')" class="py-3 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-95">
+                  <i data-lucide="layers" class="w-4 h-4"></i> Generate Flashcards
+                </button>
+                <button type="button" onclick="window.generateStudioContent('video')" class="py-3 px-3 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-95">
+                  <i data-lucide="play-circle" class="w-4 h-4"></i> Explainer Video
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- AI Output Area -->
+          <div class="lg:col-span-6">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm min-h-[420px] flex flex-col">
+              <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                <h3 id="studio-output-title" class="text-sm font-extrabold lowercase">ai studio output</h3>
+                <div id="studio-output-actions" class="flex items-center gap-2"></div>
+              </div>
+              <div id="studio-output-body" class="flex-1 pt-4 overflow-y-auto text-sm leading-relaxed">
+                <div class="h-full flex flex-col items-center justify-center text-center text-slate-400 py-12">
+                  <span class="text-4xl mb-2">🎧</span>
+                  <p class="font-bold text-sm">no output generated yet</p>
+                  <p class="text-xs mt-1 max-w-xs">Record a lecture or paste notes on the left, then click Notes, Flashcards, or Explainer Video.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           NEW TAB: MATH FORMULAE HUB (CLASS 6-10)
+      ====================================================== -->
+      <section id="tab-formulae" class="tab-panel hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="text-2xl font-extrabold tracking-tight lowercase flex items-center gap-2">
+              <span class="text-indigo-600 dark:text-indigo-400">∑</span> math formulae hub
+            </h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400">clean class 6–10 chapter formulae with Unicode symbols (zero raw LaTeX).</p>
+          </div>
+          <input type="text" id="formula-search" oninput="window.renderFormulae()" placeholder="Search formula or chapter..." class="px-4 py-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 w-full sm:w-64" />
+        </div>
+
+        <div id="formula-categories" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+        <div id="formula-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- =====================================================
+           NEW TAB: DAILY PLANNER (PERSISTED IN LOCALSTORAGE)
+      ====================================================== -->
+      <section id="tab-planner" class="tab-panel hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="text-2xl font-extrabold tracking-tight lowercase flex items-center gap-2">
+              <span>📋</span> daily planner
+            </h2>
+            <p id="planner-date-label" class="text-sm text-slate-500 dark:text-slate-400 font-medium"></p>
+          </div>
+          <div class="flex items-center gap-1.5 bg-white dark:bg-slate-900 p-1 rounded-2xl border border-slate-200 dark:border-slate-800 self-start sm:self-auto">
+            <button onclick="window.setPlannerFilter('all')" id="pf-all" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white">All</button>
+            <button onclick="window.setPlannerFilter('pending')" id="pf-pending" class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400">Pending</button>
+            <button onclick="window.setPlannerFilter('done')" id="pf-done" class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400">Done</button>
+          </div>
+        </div>
+
+        <!-- Progress Card -->
+        <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Today's Completion</span>
+            <span id="planner-progress-text" class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400">0% (0/0)</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div id="planner-progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Add Task Form -->
+          <form onsubmit="window.addPlannerTask(event)" class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-3 h-fit">
+            <h3 class="text-sm font-extrabold lowercase">add time-blocked task</h3>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">Task Title</label>
+              <input type="text" id="pl-title" required placeholder="e.g., Revise Triangles ex 6.2" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">Time Slot</label>
+              <input type="text" id="pl-time" placeholder="e.g., 17:00 - 17:45" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">Subject</label>
+                <select id="pl-subject" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+                  <option value="Math">Math</option>
+                  <option value="Science">Science</option>
+                  <option value="History">History</option>
+                  <option value="English">English</option>
+                  <option value="Revision">Revision</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">Priority</label>
+                <select id="pl-priority" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+                  <option value="High">High</option>
+                  <option value="Medium" selected>Medium</option>
+                  <option value="Low">Low</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition-all">+ Add Task</button>
+          </form>
+
+          <!-- Task List -->
+          <div class="lg:col-span-8">
+            <div id="planner-tasks-list" class="space-y-3"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           NEW TAB: JOURNALLING BOOK CORNER
+      ====================================================== -->
+      <section id="tab-journal" class="tab-panel hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="text-2xl font-extrabold tracking-tight lowercase flex items-center gap-2">
+              <span>📔</span> journalling book corner
+            </h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400">your brain dump &amp; calm corner. saved privately on your device.</p>
+          </div>
+          <button type="button" onclick="window.nextJournalPrompt()" class="px-4 py-2 rounded-2xl bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-300 text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto transition-all">
+            <span>✨</span> New Reflection Prompt
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Warm Book-like Writing Page -->
+          <form onsubmit="window.saveJournalEntry(event)" class="lg:col-span-7 bg-amber-50/70 dark:bg-slate-900 rounded-3xl border border-amber-200/80 dark:border-slate-800 p-6 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-amber-200/60 dark:border-slate-800">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-amber-800/80 dark:text-amber-400">How are you feeling today?</span>
+              <div id="journal-mood-row" class="flex flex-wrap gap-1.5">
+                <button type="button" data-mood="Calm" onclick="window.setJournalMood('Calm')" class="mood-btn px-2.5 py-1 rounded-xl text-[11px] font-bold bg-indigo-600 text-white">😌 Calm</button>
+                <button type="button" data-mood="Focused" onclick="window.setJournalMood('Focused')" class="mood-btn px-2.5 py-1 rounded-xl text-[11px] font-bold bg-white/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300">🎯 Focused</button>
+                <button type="button" data-mood="Stressed" onclick="window.setJournalMood('Stressed')" class="mood-btn px-2.5 py-1 rounded-xl text-[11px] font-bold bg-white/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300">😵‍💫 Stressed</button>
+                <button type="button" data-mood="Proud" onclick="window.setJournalMood('Proud')" class="mood-btn px-2.5 py-1 rounded-xl text-[11px] font-bold bg-white/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300">🌟 Proud</button>
+                <button type="button" data-mood="Tired" onclick="window.setJournalMood('Tired')" class="mood-btn px-2.5 py-1 rounded-xl text-[11px] font-bold bg-white/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300">😴 Tired</button>
+              </div>
+            </div>
+
+            <div class="px-3.5 py-2.5 rounded-2xl bg-white/70 dark:bg-slate-800/60 border border-amber-200/60 dark:border-slate-700 text-xs italic text-amber-900/90 dark:text-amber-200">
+              Prompt: <span id="journal-prompt-text" class="font-semibold">What clicked for you today?</span>
+            </div>
+
+            <input type="text" id="journal-title" required placeholder="Entry title (e.g., Finally got mensuration!)" class="w-full px-4 py-2.5 rounded-xl bg-white/85 dark:bg-slate-800 border border-amber-200/70 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-400" />
+            <textarea id="journal-body" required rows="7" placeholder="Write freely... clear your head, jot down wins, or vent about tough chapters." class="w-full px-4 py-2 rounded-xl bg-white/85 dark:bg-slate-800/90 border border-amber-200/70 dark:border-slate-700 text-sm lined-paper focus:outline-none focus:ring-2 focus:ring-amber-400"></textarea>
+
+            <button type="submit" class="w-full py-3 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm shadow-sm transition-all active:scale-[0.98]">
+              Save Page to Journal
+            </button>
+          </form>
+
+          <!-- Past Dated Entries -->
+          <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col max-h-[540px]">
+            <h3 class="text-sm font-extrabold pb-3 border-b border-slate-100 dark:border-slate-800 lowercase">past journal pages</h3>
+            <div id="journal-entries-list" class="mt-3 space-y-3 overflow-y-auto flex-1"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           TAB 4: AI DOUBT CLARIFIER (GEMINI API, NO LATEX)
+      ====================================================== -->
+      <section id="tab-ai" class="tab-panel hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="text-2xl font-extrabold tracking-tight lowercase flex items-center gap-2">
+              <span class="text-indigo-600 dark:text-indigo-400">✨</span> ai doubt clarifier
+            </h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400">instant explanations for class 6–10 with clean symbols (no $ or LaTeX).</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="ai-subject" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+              <option value="Math">Math</option>
+              <option value="Science">Science</option>
+              <option value="History">History</option>
+              <option value="English">English</option>
+              <option value="General">General</option>
+            </select>
+            <select id="ai-style" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+              <option value="Explain like I'm 13">Explain like I'm 13</option>
+              <option value="Step-by-step">Step-by-step</option>
+              <option value="Exam-ready 3-mark">Exam-ready 3-mark</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button onclick="window.useAiPrompt('Give me the volume and surface area formulas of a cuboid and cylinder.')" class="px-3 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-xs font-semibold border border-indigo-200/70 dark:border-indigo-800/60 transition-colors">
+            📐 Cuboid &amp; Cylinder Formulas
+          </button>
+          <button onclick="window.useAiPrompt('Explain photosynthesis with its equation in simple words.')" class="px-3 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 text-xs font-semibold border border-emerald-200/70 dark:border-emerald-800/60 transition-colors">
+            🌿 Photosynthesis Explained
+          </button>
+          <button onclick="window.useAiPrompt('Explain Newton\'s three laws of motion with daily life examples.')" class="px-3 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-300 text-xs font-semibold border border-amber-200/70 dark:border-amber-800/60 transition-colors">
+            🚀 Newton's 3 Laws
+          </button>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col h-[520px] overflow-hidden">
+          <div id="ai-chat-list" class="flex-1 p-4 sm:p-5 overflow-y-auto space-y-4 bg-slate-50/40 dark:bg-slate-950/30"></div>
+          <form onsubmit="window.handleAiSubmit(event)" class="p-3 sm:p-4 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center gap-2">
+            <input type="text" id="ai-input" placeholder="Ask any concept or formula doubt..." class="flex-1 px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" autocomplete="off" />
+            <button type="submit" id="ai-send-btn" class="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm flex items-center gap-1.5 shadow-sm transition-all">
+              <i data-lucide="sparkles" class="w-4 h-4"></i> Ask AI
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           TAB 5: SCHEDULE & EXAMS (PDF UPLOAD + AUTO SCHEDULE)
+      ====================================================== -->
+      <section id="tab-schedule" class="tab-panel hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="text-2xl font-extrabold tracking-tight lowercase">schedule &amp; exams</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400">upload a syllabus or date-sheet PDF to auto-build your daily plan.</p>
+          </div>
+          <button onclick="window.loadDemoDateSheet()" class="px-4 py-2 rounded-2xl bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-300 text-xs font-bold flex items-center gap-1.5 transition-all">
+            <span>⚡</span> Load Demo Date Sheet
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-5 space-y-4">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl border-2 border-dashed border-indigo-300 dark:border-indigo-800/80 p-6 text-center hover:border-indigo-500 transition-colors cursor-pointer" onclick="document.getElementById('pdf-file-input').click()">
+              <input type="file" id="pdf-file-input" accept=".pdf" class="hidden" onchange="window.handlePdfUpload(event)" />
+              <div class="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="file-up" class="w-6 h-6"></i>
+              </div>
+              <p class="text-sm font-extrabold">Upload Syllabus or Date Sheet (PDF)</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Parsed privately right in your browser via pdf.js</p>
+              <p id="pdf-status-text" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 mt-2"></p>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-3">
+              <label class="block text-xs font-extrabold text-slate-700 dark:text-slate-200">Or Paste Syllabus / Dates</label>
+              <textarea id="syllabus-text-input" rows="4" placeholder="Example:&#10;Math - 2027-01-12 - Algebra, Mensuration, Triangles&#10;Science - 2027-01-15 - Force, Light, Microorganisms" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+              <button onclick="window.generateScheduleFromText()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition-all">
+                Generate Auto Study Schedule
+              </button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 space-y-4">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-extrabold">Exam Countdowns</h3>
+                <span id="exam-progress-label" class="text-xs font-bold text-indigo-600 dark:text-indigo-400">0% Done</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden mb-4">
+                <div id="exam-progress-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width:0%"></div>
+              </div>
+              <div id="exams-list" class="space-y-3"></div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+              <h3 class="text-sm font-extrabold mb-3">Day-by-Day Auto Study Plan</h3>
+              <div id="auto-schedule-list" class="space-y-2"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           TAB 6: SHARED DOUBT BOARD & HELPER XP (ZERO FAKE POSTS)
+      ====================================================== -->
+      <section id="tab-doubts" class="tab-panel hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="text-2xl font-extrabold tracking-tight lowercase">doubt board &amp; helper xp</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400">help real classmates clear concepts and earn +25 Helper XP.</p>
+          </div>
+          <button onclick="window.openModal('doubt-modal')" class="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+            <i data-lucide="plus" class="w-4 h-4"></i> Post a Doubt / Note
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-8 space-y-4">
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="doubt-filter-subject" onchange="window.renderDoubts()" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+                <option value="All">All Subjects</option>
+                <option value="Math">Math</option>
+                <option value="Science">Science</option>
+                <option value="History">History</option>
+                <option value="English">English</option>
+              </select>
+              <select id="doubt-filter-status" onchange="window.renderDoubts()" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+                <option value="All">All Status</option>
+                <option value="Open">Open</option>
+                <option value="Solved">Solved</option>
+              </select>
+            </div>
+            <div id="doubts-list" class="space-y-4"></div>
+          </div>
+
+          <div class="lg:col-span-4">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm sticky top-32">
+              <h3 class="text-sm font-extrabold flex items-center gap-2 mb-4">
+                <span>🏆</span> Top Helpers (Real-Time)
+              </h3>
+              <div id="leaderboard-list" class="space-y-2.5"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           TAB 7: ONE-MINUTE FLASHCARDS
+      ====================================================== -->
+      <section id="tab-flashcards" class="tab-panel hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="text-2xl font-extrabold tracking-tight lowercase">one-minute flashcards</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400">tap any card to flip between the question and answer.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="card-filter-subject" onchange="window.renderFlashcards()" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+              <option value="All">All Subjects</option>
+              <option value="Math">Math</option>
+              <option value="Science">Science</option>
+              <option value="History">History</option>
+              <option value="English">English</option>
+            </select>
+            <button onclick="window.openModal('card-modal')" class="px-4 py-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+              <i data-lucide="plus" class="w-4 h-4"></i> Add Card
+            </button>
+          </div>
+        </div>
+
+        <div class="max-w-xl mx-auto space-y-4">
+          <div class="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400">
+            <span id="card-counter">Card 0 / 0</span>
+            <div class="flex items-center gap-3">
+              <span id="card-reviewed-count" class="text-indigo-600 dark:text-indigo-400">Reviewed: 0</span>
+              <span id="card-mastered-count" class="text-emerald-600 dark:text-emerald-400">Mastered: 0</span>
+            </div>
+          </div>
+
+          <div id="flashcard-stage" class="perspective cursor-pointer h-64" onclick="this.classList.toggle('flipped')">
+            <div class="flip-inner relative w-full h-full">
+              <div class="flip-face absolute inset-0 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-lg p-6 flex flex-col items-center justify-center text-center">
+                <span id="card-front-subject" class="px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 text-[10px] font-bold uppercase tracking-wider mb-3">Subject</span>
+                <p id="card-front-text" class="text-lg font-extrabold leading-snug">Tap Add Card to create your first flashcard!</p>
+                <span class="text-[11px] text-slate-400 mt-4">Tap to flip</span>
+              </div>
+              <div class="flip-face flip-back absolute inset-0 bg-indigo-600 text-white rounded-3xl shadow-lg p-6 flex flex-col items-center justify-center text-center">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-3">Answer</span>
+                <p id="card-back-text" class="text-base font-semibold leading-relaxed whitespace-pre-line">Answer appears here.</p>
+                <span class="text-[11px] text-indigo-200 mt-4">Tap to flip back</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3">
+            <button onclick="window.markFlashcard('review')" class="py-3 rounded-2xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 font-bold text-xs transition-all">
+              🔁 Review Again
+            </button>
+            <button onclick="window.nextFlashcard()" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold text-xs transition-all">
+              Next →
+            </button>
+            <button onclick="window.markFlashcard('mastered')" class="py-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 font-bold text-xs transition-all">
+              ✅ Got It!
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           TAB 8: FOCUS TIMER & STUDY STREAKS
+      ====================================================== -->
+      <section id="tab-timer" class="tab-panel hidden space-y-6">
+        <div>
+          <h2 class="text-2xl font-extrabold tracking-tight lowercase">focus timer &amp; streaks</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400">lock in with pomodoro sessions and track your weekly streak.</p>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-6 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm flex flex-col items-center">
+            <div class="flex items-center gap-2 mb-6">
+              <button type="button" onclick="window.setTimerPreset(25)" class="px-3.5 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-xs font-bold">25m Focus</button>
+              <button type="button" onclick="window.setTimerPreset(50)" class="px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">50m Deep</button>
+              <button type="button" onclick="window.setTimerPreset(5)" class="px-3.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-bold">5m Break</button>
+            </div>
+            <div class="relative w-48 h-48 flex items-center justify-center">
+              <svg class="w-48 h-48 -rotate-90" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="8" class="text-slate-100 dark:text-slate-800"></circle>
+                <circle id="timer-progress-ring" cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-dasharray="326.72" stroke-dashoffset="0" class="text-indigo-600 transition-all duration-500"></circle>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="timer-display" class="text-4xl font-extrabold tabular-nums">25:00</span>
+                <span id="timer-mode-label" class="text-[11px] font-bold text-slate-400 mt-1">Focus Session</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 mt-6">
+              <button type="button" id="timer-start-btn" onclick="window.toggleTimer()" class="px-6 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg shadow-indigo-500/25">Start Focus</button>
+              <button type="button" onclick="window.resetTimer()" class="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold text-sm">Reset</button>
+            </div>
+          </div>
+          <div class="lg:col-span-6 space-y-4">
+            <div class="grid grid-cols-3 gap-3">
+              <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 text-center shadow-sm">
+                <p class="text-[10px] font-bold uppercase text-slate-400">Streak</p>
+                <p class="text-2xl font-extrabold text-amber-500 mt-1"><span id="stat-streak">0</span>d</p>
+              </div>
+              <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 text-center shadow-sm">
+                <p class="text-[10px] font-bold uppercase text-slate-400">Minutes</p>
+                <p id="stat-minutes" class="text-2xl font-extrabold text-indigo-600 mt-1">0</p>
+              </div>
+              <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 text-center shadow-sm">
+                <p class="text-[10px] font-bold uppercase text-slate-400">Sessions</p>
+                <p id="stat-sessions" class="text-2xl font-extrabold text-emerald-500 mt-1">0</p>
+              </div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">Weekly Activity</h3>
+              <div id="weekly-tracker" class="grid grid-cols-7 gap-2 text-center"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           TAB 9: ADMIN CORNER (PIN: 1234)
+      ====================================================== -->
+      <section id="tab-admin" class="tab-panel hidden space-y-6">
+        <div>
+          <h2 class="text-2xl font-extrabold tracking-tight lowercase flex items-center gap-2 text-rose-600 dark:text-rose-400">
+            <i data-lucide="shield-check" class="w-6 h-6"></i> admin corner
+          </h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400">real-time users, active rooms &amp; live activity feed.</p>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Total Users</p><p id="kpi-total-users" class="text-2xl font-extrabold mt-1">0</p></div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4"><p class="text-[10px] font-bold uppercase text-emerald-500">Online Now</p><p id="kpi-online-users" class="text-2xl font-extrabold text-emerald-600 mt-1">0</p></div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Active Rooms</p><p id="kpi-active-rooms" class="text-2xl font-extrabold mt-1">0</p></div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Doubts</p><p id="kpi-total-doubts" class="text-2xl font-extrabold mt-1">0</p></div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Messages</p><p id="kpi-total-messages" class="text-2xl font-extrabold mt-1">0</p></div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="text" id="admin-user-search" oninput="window.renderAdminDashboard()" placeholder="Search users..." class="flex-1 min-w-[160px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+              <select id="admin-grade-filter" onchange="window.renderAdminDashboard()" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+                <option value="all">All Grades</option>
+                <option value="Class 6">Class 6</option>
+                <option value="Class 7">Class 7</option>
+                <option value="Class 8">Class 8</option>
+                <option value="Class 9">Class 9</option>
+                <option value="Class 10">Class 10</option>
+              </select>
+              <label class="flex items-center gap-1.5 text-xs font-bold cursor-pointer"><input type="checkbox" id="admin-online-only" onchange="window.renderAdminDashboard()" class="rounded text-indigo-600" /> Online Only</label>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="text-[10px] uppercase text-slate-400 border-b border-slate-100 dark:border-slate-800">
+                  <tr><th class="px-4 py-2">User</th><th class="px-4 py-2">Grade</th><th class="px-4 py-2">Status</th><th class="px-4 py-2">Room</th><th class="px-4 py-2">XP</th><th class="px-4 py-2">Last Active</th></tr>
+                </thead>
+                <tbody id="admin-users-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+            <h3 class="text-sm font-extrabold mb-3">Live Activity Feed</h3>
+            <div id="admin-activity-feed" class="space-y-2 max-h-[380px] overflow-y-auto"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- MOBILE BOTTOM NAV -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 flex items-center gap-1 px-2 py-1.5 overflow-x-auto no-scrollbar">
+      <button data-tab="group" class="mobile-tab-btn shrink-0 min-w-[58px] flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl text-[9px] font-bold"><i data-lucide="users" class="w-4 h-4"></i><span>rooms</span></button>
+      <button data-tab="studio" class="mobile-tab-btn shrink-0 min-w-[58px] flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl text-[9px] font-bold"><i data-lucide="mic" class="w-4 h-4"></i><span>studio</span></button>
+      <button data-tab="ai" class="mobile-tab-btn shrink-0 min-w-[58px] flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl text-[9px] font-bold"><i data-lucide="sparkles" class="w-4 h-4"></i><span>ai</span></button>
+      <button data-tab="formulae" class="mobile-tab-btn shrink-0 min-w-[58px] flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl text-[9px] font-bold"><i data-lucide="sigma" class="w-4 h-4"></i><span>formulae</span></button>
+      <button data-tab="planner" class="mobile-tab-btn shrink-0 min-w-[58px] flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl text-[9px] font-bold"><i data-lucide="check-square" class="w-4 h-4"></i><span>planner</span></button>
+      <button data-tab="journal" class="mobile-tab-btn shrink-0 min-w-[58px] flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl text-[9px] font-bold"><i data-lucide="book-open" class="w-4 h-4"></i><span>journal</span></button>
+      <button data-tab="schedule" class="mobile-tab-btn shrink-0 min-w-[58px] flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl text-[9px] font-bold"><i data-lucide="calendar-days" class="w-4 h-4"></i><span>exams</span></button>
+      <button data-tab="doubts" class="mobile-tab-btn shrink-0 min-w-[58px] flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl text-[9px] font-bold"><i data-lucide="message-square-heart" class="w-4 h-4"></i><span>doubts</span></button>
+      <button data-tab="flashcards" class="mobile-tab-btn shrink-0 min-w-[58px] flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl text-[9px] font-bold"><i data-lucide="layers" class="w-4 h-4"></i><span>cards</span></button>
+      <button data-tab="timer" class="mobile-tab-btn shrink-0 min-w-[58px] flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl text-[9px] font-bold"><i data-lucide="timer" class="w-4 h-4"></i><span>timer</span></button>
+    </nav>
+  </div>
+
+  <!-- MODALS -->
+  <div id="admin-pin-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <form onsubmit="window.handleAdminPinSubmit(event)" class="w-full max-w-xs bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+      <div class="flex items-center justify-between"><h3 class="text-sm font-extrabold">Admin Login</h3><button type="button" onclick="window.closeModal('admin-pin-modal')" class="text-slate-400 hover:text-slate-600 font-bold">✕</button></div>
+      <input type="password" id="admin-pin-input" required placeholder="Enter PIN (default: 1234)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+      <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs">Unlock Admin Corner</button>
+    </form>
+  </div>
+
+  <div id="create-room-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <form onsubmit="window.handleCreateRoom(event)" class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+      <div class="flex items-center justify-between"><h3 class="text-base font-extrabold">+ Create Study Room</h3><button type="button" onclick="window.closeModal('create-room-modal')" class="text-slate-400 font-bold">✕</button></div>
+      <input type="text" id="cr-name" required placeholder="Room Name (e.g., Math Grind Squad)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+      <div class="grid grid-cols-2 gap-3">
+        <select id="cr-subject" class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+          <option value="General">General</option><option value="Math">Math</option><option value="Science">Science</option><option value="History">History</option><option value="English">English</option>
+        </select>
+        <div class="flex gap-1.5">
+          <input type="text" id="cr-code" required class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold uppercase" />
+          <button type="button" onclick="window.copyInputCode('cr-code')" class="px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">📋</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <button type="button" id="cr-vis-global" onclick="window.setRoomVisibility('global')" class="p-3 rounded-2xl border-2 border-indigo-600 bg-indigo-50 dark:bg-indigo-950/50 text-left"><p class="text-xs font-extrabold">🌍 Global</p><p class="text-[10px] text-slate-500">Public in room list</p></button>
+        <button type="button" id="cr-vis-local" onclick="window.setRoomVisibility('local')" class="p-3 rounded-2xl border-2 border-slate-200 dark:border-slate-700 text-left"><p class="text-xs font-extrabold">🔒 Local</p><p class="text-[10px] text-slate-500">Invite code only</p></button>
+      </div>
+      <button type="submit" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs">Create &amp; Enter Room</button>
+    </form>
+  </div>
+
+  <div id="profile-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 text-center space-y-3">
+      <div class="flex justify-end"><button type="button" onclick="window.closeModal('profile-modal')" class="text-slate-400 font-bold">✕</button></div>
+      <span id="profile-modal-avatar" class="w-16 h-16 rounded-full bg-indigo-600 text-white text-3xl flex items-center justify-center mx-auto">🚀</span>
+      <h3 id="profile-modal-name" class="text-base font-extrabold">Student</h3>
+      <p id="profile-modal-meta" class="text-xs text-slate-400">Class 8</p>
+      <div class="grid grid-cols-2 gap-2 pt-2">
+        <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800"><p class="text-[10px] text-slate-400 font-bold">XP</p><p id="profile-modal-xp" class="text-sm font-extrabold">0</p></div>
+        <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800"><p class="text-[10px] text-slate-400 font-bold">ROOM</p><p id="profile-modal-room" class="text-sm font-extrabold">NONE</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="doubt-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <form id="doubt-form" class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+      <div class="flex items-center justify-between"><h3 class="text-sm font-extrabold">Post a Doubt / Note</h3><button type="button" onclick="window.closeModal('doubt-modal')" class="text-slate-400 font-bold">✕</button></div>
+      <div class="grid grid-cols-2 gap-2">
+        <select id="doubt-subject" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold"><option>Math</option><option>Science</option><option>History</option><option>English</option></select>
+        <select id="doubt-type" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold"><option>Doubt</option><option>Quick Note</option></select>
+      </div>
+      <input type="text" id="doubt-topic" required placeholder="Topic title" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+      <textarea id="doubt-body" required rows="4" placeholder="Describe your question or share notes..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"></textarea>
+      <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-xs">Publish</button>
+    </form>
+  </div>
+
+  <div id="card-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <form id="card-form" class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+      <div class="flex items-center justify-between"><h3 class="text-sm font-extrabold">Add Flashcard</h3><button type="button" onclick="window.closeModal('card-modal')" class="text-slate-400 font-bold">✕</button></div>
+      <select id="card-subject" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold"><option>Math</option><option>Science</option><option>History</option><option>English</option></select>
+      <input type="text" id="card-front" required placeholder="Front (Question)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+      <textarea id="card-back" required rows="3" placeholder="Back (Answer)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"></textarea>
+      <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-xs">Save Card</button>
+    </form>
+  </div>
+
+  <div id="image-preview-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="window.closeModal('image-preview-modal')">
+    <img id="image-preview-full" src="" alt="Preview" class="max-h-[85vh] max-w-full rounded-2xl shadow-2xl" />
+  </div>
+
+  <script>
+    const appId = 'lockedin-v1';
+    let firebaseReady = false;
+    let currentUser = null;
+    let db = null;
+
+    async function ensureAuth() {
+      return currentUser;
+    }
+
+    const state = {
+      theme: 'light',
+      authMode: 'signup',
+      signedIn: false,
+      isAdmin: false,
+      profile: { uid: '', name: 'Student', email: '', grade: 'Class 8', avatar: '🚀', xp: 0, color: 'bg-indigo-600' },
+      activeRoom: null,
+      createRoomVisibility: 'global',
+      globalRooms: [],
+      localRooms: [],
+      roomMembers: [],
+      roomMessages: [],
+      pendingChatFile: null,
+      allUsers: [],
+      activityLog: [],
+      leaderboard: [],
+      doubts: [],
+      aiChat: [{ role: 'ai', text: 'Hey! Ask me any Class 6–10 Math, Science, History, or English doubt. I always use clean symbols like ×, ÷, π, r², and units³.' }],
+      exams: [],
+      flashcards: [],
+      cardIndex: 0,
+      cardsReviewed: 0,
+      timer: { total: 1500, remaining: 1500, running: false, intervalId: null, mode: 'Focus Session' },
+      stats: { streak: 0, minutes: 0, sessions: 0, week: [0, 0, 0, 0, 0, 0, 0] },
+      studio: { recording: false, recognition: null, timerId: null, seconds: 0, lastNotes: '', generatedCards: [], videoSlides: [], videoIdx: 0, videoPlaying: false, videoInterval: null },
+      formulaCategory: 'All',
+      plannerFilter: 'all',
+      plannerTasks: JSON.parse(localStorage.getItem('lockedin_planner_v1') || '[]'),
+      journalMood: 'Calm',
+      journalPromptIdx: 0,
+      journalEntries: JSON.parse(localStorage.getItem('lockedin_journal_v1') || '[]')
+    };
+
+    function cleanMathText(text) {
+      return String(text || '')
+        .replace(/\$\$(.*?)\$\$/g, '$1')
+        .replace(/\$(.*?)\$/g, '$1')
+        .replace(/\\text\{(.*?)\}/g, '$1')
+        .replace(/\\sqrt\{(.*?)\}/g, '√($1)')
+        .replace(/\\times/g, '×')
+        .replace(/\\div/g, '÷')
+        .replace(/\\pi/g, 'π')
+        .replace(/\\cdot/g, '·')
+        .replace(/\\le/g, '≤')
+        .replace(/\\ge/g, '≥')
+        .replace(/\\neq/g, '≠')
+        .replace(/\^2/g, '²')
+        .replace(/\^3/g, '³');
+    }
+
+    // ---------- UTILITY HELPERS ----------
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg, icon = '✨') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold shadow-xl transition-all duration-300';
+      el.innerHTML = `<span>${icon}</span><span>${escapeHtml(msg)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-6px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    function copyText(text, toastMsg = 'Copied!') {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(toastMsg, '📋');
+      } catch (e) {
+        showToast('Could not copy automatically.', '⚠️');
+      }
+      ta.remove();
+    }
+
+    function formatTime(ts) {
+      if (!ts) return '';
+      return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function formatLastActive(ts) {
+      if (!ts) return 'just now';
+      const diff = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+      if (diff < 60) return 'just now';
+      if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+      return `${Math.floor(diff / 3600)}h ago`;
+    }
+
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = 'LOCK-';
+      for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    // ---------- THEME, MODALS & NAVIGATION ----------
+    window.toggleTheme = () => {
+      const html = document.documentElement;
+      const isDark = html.classList.toggle('dark');
+      state.theme = isDark ? 'dark' : 'light';
+      localStorage.setItem('lockedin_theme', state.theme);
+    };
+
+    window.openModal = (id) => {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
+    };
+
+    window.closeModal = (id) => {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    };
+
+    window.openAdminPinModal = () => {
+      const input = document.getElementById('admin-pin-input');
+      if (input) input.value = '';
+      window.openModal('admin-pin-modal');
+    };
+
+    window.openProfileModal = () => {
+      const av = document.getElementById('profile-modal-avatar');
+      const nm = document.getElementById('profile-modal-name');
+      const mt = document.getElementById('profile-modal-meta');
+      const xp = document.getElementById('profile-modal-xp');
+      const rm = document.getElementById('profile-modal-room');
+      if (av) av.textContent = state.profile.avatar || '🚀';
+      if (nm) nm.textContent = state.profile.name || 'Student';
+      if (mt) mt.textContent = `${state.profile.grade || 'Class 8'} • ${state.profile.email || 'demo@locked.in'}`;
+      if (xp) xp.textContent = state.profile.xp || 0;
+      if (rm) rm.textContent = state.activeRoom ? state.activeRoom.code : 'NONE';
+      window.openModal('profile-modal');
+    };
+
+    window.openCreateRoomModal = () => {
+      const codeEl = document.getElementById('cr-code');
+      const nameEl = document.getElementById('cr-name');
+      if (codeEl) codeEl.value = generateRoomCode();
+      if (nameEl) nameEl.value = '';
+      window.setRoomVisibility('global');
+      window.openModal('create-room-modal');
+    };
+
+    window.setRoomVisibility = (vis) => {
+      state.createRoomVisibility = vis;
+      const gBtn = document.getElementById('cr-vis-global');
+      const lBtn = document.getElementById('cr-vis-local');
+      if (gBtn && lBtn) {
+        if (vis === 'global') {
+          gBtn.className = 'p-3 rounded-2xl border-2 border-indigo-600 bg-indigo-50 dark:bg-indigo-950/50 text-left transition-all';
+          lBtn.className = 'p-3 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/50 text-left transition-all';
+        } else {
+          lBtn.className = 'p-3 rounded-2xl border-2 border-amber-500 bg-amber-50 dark:bg-amber-950/50 text-left transition-all';
+          gBtn.className = 'p-3 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/50 text-left transition-all';
+        }
+      }
+    };
+
+    function renderHeaderInfo() {
+      const av = document.getElementById('header-avatar');
+      const un = document.getElementById('header-username');
+      const xp = document.getElementById('header-xp');
+      const rc = document.getElementById('header-room-code');
+      const src = document.getElementById('sidebar-room-code');
+      const crt = document.getElementById('chat-room-title');
+      const crs = document.getElementById('chat-room-subject');
+      const crcs = document.getElementById('chat-room-code-sub');
+      const badge = document.getElementById('chat-room-visibility-badge');
+      const cloud = document.getElementById('cloud-status-badge');
+
+      if (av) av.textContent = state.profile.avatar || '🚀';
+      if (un) un.textContent = state.profile.name || 'Student';
+      if (xp) xp.textContent = state.profile.xp || 0;
+      const roomCode = state.activeRoom ? state.activeRoom.code : 'NONE';
+      if (rc) rc.textContent = roomCode;
+      if (src) src.textContent = roomCode;
+      if (crt) crt.textContent = state.activeRoom ? state.activeRoom.name : 'No Room Selected';
+      if (crs) crs.textContent = state.activeRoom ? (state.activeRoom.subject || 'General') : 'General';
+      if (crcs) crcs.textContent = state.activeRoom ? state.activeRoom.code : '—';
+
+      if (badge) {
+        if (state.activeRoom) {
+          const isG = state.activeRoom.visibility === 'global';
+          badge.classList.remove('hidden');
+          badge.textContent = isG ? 'GLOBAL' : 'LOCAL';
+          badge.className = `px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider ${
+            isG
+              ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+              : 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
+          }`;
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+
+      if (cloud) {
+        cloud.innerHTML = firebaseReady
+          ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 live-dot"></span> Live Sync'
+          : '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Local Mode';
+      }
+
+      const hAdmin = document.getElementById('header-admin-btn');
+      const dAdmin = document.getElementById('desktop-admin-tab');
+      if (hAdmin) hAdmin.classList.toggle('hidden', !state.isAdmin);
+      if (dAdmin) dAdmin.classList.toggle('hidden', !state.isAdmin);
+    }
+
+    function updateRoomMembersFromUsers() {
+      if (!state.activeRoom) {
+        state.roomMembers = [];
+        return;
+      }
+      const inRoom = state.allUsers.filter(u => u.currentRoom === state.activeRoom.code);
+      if (!inRoom.find(u => u.uid === state.profile.uid)) {
+        inRoom.unshift({ ...state.profile, online: true, currentRoom: state.activeRoom.code });
+      }
+      state.roomMembers = inRoom;
+    }
+
+    async function syncUserProfileToCloud(online = true) {
+      const payload = {
+        uid: state.profile.uid,
+        name: state.profile.name,
+        email: state.profile.email,
+        grade: state.profile.grade,
+        avatar: state.profile.avatar,
+        color: state.profile.color || 'bg-indigo-600',
+        helperXP: state.profile.xp || 0,
+        xp: state.profile.xp || 0,
+        online,
+        currentRoom: state.activeRoom ? state.activeRoom.code : 'LOBBY',
+        lastActive: Date.now()
+      };
+      if (firebaseReady && currentUser && db) {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'studypulse_users', state.profile.uid), payload, { merge: true });
+        } catch (e) {}
+      }
+    }
+
+    async function logActivity(type, text) {
+      const item = {
+        type,
+        text,
+        user: state.profile.name,
+        avatar: state.profile.avatar,
+        createdAt: Date.now()
+      };
+      state.activityLog.unshift(item);
+      if (state.activityLog.length > 50) state.activityLog.pop();
+      if (firebaseReady && currentUser && db) {
+        try {
+          await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'studypulse_activity'), item);
+        } catch (e) {}
+      }
+      if (state.isAdmin) window.renderAdminDashboard();
+    }
+
+    let roomMsgUnsub = null;
+    function subscribeRoomMessages(code) {
+      if (roomMsgUnsub) {
+        try { roomMsgUnsub(); } catch (e) {}
+        roomMsgUnsub = null;
+      }
+      if (!firebaseReady || !currentUser || !db || !code) return;
+      try {
+        roomMsgUnsub = onSnapshot(
+          collection(db, 'artifacts', appId, 'public', 'data', `lockedin_room_${code}`),
+          (snap) => {
+            const msgs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            msgs.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+            state.roomMessages = msgs;
+            renderGroupMessages();
+          }
+        );
+      } catch (e) {}
+    }
+
+    function startRealtimeListeners() {
+      if (!firebaseReady || !currentUser || !db) return;
+      try {
+        onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'studypulse_users'), (snap) => {
+          state.allUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          state.leaderboard = [...state.allUsers]
+            .filter(u => (u.helperXP || u.xp || 0) > 0)
+            .sort((a, b) => (b.helperXP || b.xp || 0) - (a.helperXP || a.xp || 0));
+          updateRoomMembersFromUsers();
+          renderGroupMembers();
+          renderLeaderboard();
+          if (state.isAdmin) window.renderAdminDashboard();
+        });
+        onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'lockedin_global_rooms'), (snap) => {
+          state.globalRooms = snap.docs.map(d => d.data()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          renderRoomsList();
+        });
+        onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'studypulse_doubts'), (snap) => {
+          state.doubts = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          window.renderDoubts();
+        });
+        onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'studypulse_activity'), (snap) => {
+          state.activityLog = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          if (state.isAdmin) window.renderAdminDashboard();
+        });
+      } catch (e) {}
+    }
+
+    window.switchTab = (tabId) => {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      const target = document.getElementById(`tab-${tabId}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.desktop-tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        const isAdm = btn.dataset.tab === 'admin';
+        btn.className = `desktop-tab-btn px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all shrink-0 ${
+          active
+            ? (isAdm ? 'bg-rose-600 text-white shadow-sm' : 'bg-indigo-600 text-white shadow-sm')
+            : (isAdm ? 'text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800')
+        } ${isAdm && !state.isAdmin ? 'hidden' : ''}`;
+      });
+
+      document.querySelectorAll('.mobile-tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.className = `mobile-tab-btn shrink-0 min-w-[58px] flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl text-[9px] font-bold transition-colors ${
+          active ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60' : 'text-slate-500 dark:text-slate-400'
+        }`;
+      });
+
+      if (tabId === 'admin') window.renderAdminDashboard();
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    };
+
+    // Wire up tab button clicks
+    document.querySelectorAll('.desktop-tab-btn, .mobile-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        if (tab) window.switchTab(tab);
+      });
+    });
+
+    async function enterAppShell() {
+      state.signedIn = true;
+      document.getElementById('auth-screen')?.classList.add('hidden');
+      document.getElementById('app-shell')?.classList.remove('hidden');
+      await ensureAuth();
+      if (!state.profile.uid) {
+        state.profile.uid = (currentUser && currentUser.uid) ? currentUser.uid : ('local-' + Date.now());
+      }
+      renderHeaderInfo();
+      renderRoomsList();
+      renderGroupMembers();
+      renderGroupMessages();
+      renderAiChat();
+      renderExams();
+      window.renderDoubts();
+      renderLeaderboard();
+      window.renderFlashcards();
+      updateTimerDisplay();
+      renderStats();
+      window.renderFormulae();
+      window.renderPlanner();
+      window.renderJournal();
+      startRealtimeListeners();
+      await syncUserProfileToCloud(true);
+      window.switchTab(state.isAdmin ? 'admin' : 'group');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    // ---------- AUTH HANDLERS (GLOBAL) ----------
+    window.setAuthMode = (mode) => {
+      state.authMode = mode;
+      const isSignup = mode === 'signup';
+      const sBtn = document.getElementById('auth-tab-signup');
+      const lBtn = document.getElementById('auth-tab-login');
+      const nameWrap = document.getElementById('auth-name-wrap');
+      const extraWrap = document.getElementById('auth-extra-wrap');
+      const submitBtn = document.getElementById('auth-submit-btn');
+
+      if (sBtn) sBtn.className = isSignup
+        ? 'py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm transition-all'
+        : 'py-2 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400 transition-all';
+      if (lBtn) lBtn.className = !isSignup
+        ? 'py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm transition-all'
+        : 'py-2 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400 transition-all';
+      if (nameWrap) nameWrap.classList.toggle('hidden', !isSignup);
+      if (extraWrap) extraWrap.classList.toggle('hidden', !isSignup);
+      if (submitBtn) submitBtn.textContent = isSignup ? 'Create Account & Lock In' : 'Log In & Lock In';
+    };
+
+    window.handleAuthSubmit = async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('auth-email')?.value.trim() || 'student@locked.in';
+      const nameInput = document.getElementById('auth-name')?.value.trim();
+      const grade = document.getElementById('auth-grade')?.value || 'Class 8';
+      const avatar = document.getElementById('auth-avatar')?.value || '🚀';
+
+      state.profile = {
+        uid: (currentUser && currentUser.uid) ? currentUser.uid : ('u-' + Date.now()),
+        name: nameInput || email.split('@')[0] || 'Student',
+        email,
+        grade,
+        avatar,
+        xp: 0,
+        color: 'bg-indigo-600'
+      };
+      state.isAdmin = false;
+      await enterAppShell();
+      showToast(`Welcome, ${state.profile.name}!`, '🚀');
+    };
+
+    window.continueAsDemo = async () => {
+      state.profile = {
+        uid: 'demo-' + Math.floor(1000 + Math.random() * 9000),
+        name: 'Demo Student',
+        email: 'demo@locked.in',
+        grade: 'Class 8',
+        avatar: '⚡',
+        xp: 0,
+        color: 'bg-indigo-600'
+      };
+      state.isAdmin = false;
+      await enterAppShell();
+      showToast('Signed in as Demo Student!', '⚡');
+    };
+
+    window.handleAdminPinSubmit = async (e) => {
+      e.preventDefault();
+      const pin = document.getElementById('admin-pin-input')?.value.trim();
+      if (pin !== '1234') {
+        showToast('Invalid Admin PIN. Default is 1234.', '⚠️');
+        return;
+      }
+      window.closeModal('admin-pin-modal');
+      state.isAdmin = true;
+      state.profile = {
+        uid: 'admin-creator',
+        name: 'Creator (Admin)',
+        email: 'admin@locked.in',
+        grade: 'Admin',
+        avatar: '🛡️',
+        xp: 0,
+        color: 'bg-rose-600'
+      };
+      await enterAppShell();
+      showToast('Admin Corner unlocked!', '🛡️');
+    };
+
+    window.logoutUser = async () => {
+      await syncUserProfileToCloud(false);
+      state.signedIn = false;
+      state.isAdmin = false;
+      state.activeRoom = null;
+      document.getElementById('app-shell')?.classList.add('hidden');
+      document.getElementById('auth-screen')?.classList.remove('hidden');
+      showToast('Logged out.', '👋');
+    };
+
+    // Restore saved theme on load
+    if (localStorage.getItem('lockedin_theme') === 'dark') {
+      document.documentElement.classList.add('dark');
+      state.theme = 'dark';
+    }
+
+    window.copyInputCode = (inputId) => {
+      const val = document.getElementById(inputId)?.value.trim().toUpperCase();
+      if (val) copyText(val, `Invite code copied: ${val}`);
+    };
+
+    window.copyActiveRoomCode = () => {
+      if (!state.activeRoom) { showToast('Join or create a room first.', '⚠️'); return; }
+      copyText(state.activeRoom.code, `Copied room code: ${state.activeRoom.code}`);
+    };
+
+    window.handleCreateRoom = async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('cr-name').value.trim();
+      const subject = document.getElementById('cr-subject').value;
+      const code = document.getElementById('cr-code').value.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '') || generateRoomCode();
+      const visibility = state.createRoomVisibility;
+
+      const roomObj = {
+        code,
+        name: name || `Room ${code}`,
+        subject,
+        visibility,
+        createdBy: state.profile.name,
+        createdAt: Date.now()
+      };
+
+      if (visibility === 'global') {
+        if (firebaseReady && currentUser && db) {
+          try {
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'lockedin_global_rooms', code), roomObj);
+          } catch (err) {}
+        }
+        if (!state.globalRooms.find(r => r.code === code)) state.globalRooms.unshift(roomObj);
+      } else {
+        if (!state.localRooms.find(r => r.code === code)) state.localRooms.unshift(roomObj);
+      }
+
+      window.closeModal('create-room-modal');
+      await window.enterRoom(roomObj);
+      showToast(`created ${visibility.toUpperCase()} room: ${code}`, visibility === 'global' ? '🌍' : '🔒');
+    };
+
+    window.joinByCodeSubmit = async (e) => {
+      e.preventDefault();
+      const code = document.getElementById('join-code-input').value.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+      if (!code) return;
+      document.getElementById('join-code-input').value = '';
+
+      const existingGlobal = state.globalRooms.find(r => r.code === code);
+      const existingLocal = state.localRooms.find(r => r.code === code);
+      const target = existingGlobal || existingLocal || {
+        code,
+        name: `Room ${code}`,
+        subject: 'General',
+        visibility: 'local',
+        createdAt: Date.now()
+      };
+      if (!existingGlobal && !existingLocal) state.localRooms.unshift(target);
+      await window.enterRoom(target);
+      showToast(`joined room ${code}!`, '💬');
+    };
+
+    window.enterRoom = async (roomObj) => {
+      state.activeRoom = roomObj;
+      state.roomMessages = [];
+      renderHeaderInfo();
+      renderRoomsList();
+      updateRoomMembersFromUsers();
+      renderGroupMembers();
+      renderGroupMessages();
+      await syncUserProfileToCloud(true);
+      await logActivity('join', `joined ${roomObj.visibility.toUpperCase()} room ${roomObj.code}`);
+      subscribeRoomMessages(roomObj.code);
+    };
+
+    window.enterRoomByCode = (code) => {
+      const target = state.globalRooms.find(r => r.code === code) || state.localRooms.find(r => r.code === code);
+      if (target) window.enterRoom(target);
+    };
+
+    function renderRoomsList() {
+      const combined = [...state.globalRooms, ...state.localRooms];
+      document.getElementById('rooms-count').textContent = combined.length;
+      const el = document.getElementById('global-rooms-list');
+      if (!combined.length) {
+        el.innerHTML = `<div class="text-center py-6 text-slate-400 text-xs"><p class="font-bold">no rooms yet</p><p class="mt-0.5">click <strong>+ Create Room</strong> to start!</p></div>`;
+        return;
+      }
+      el.innerHTML = combined.map(r => {
+        const isActive = state.activeRoom && state.activeRoom.code === r.code;
+        const isGlobal = r.visibility === 'global';
+        return `
+          <button onclick="window.enterRoomByCode('${escapeHtml(r.code)}')" class="w-full p-2.5 rounded-2xl border text-left flex items-center justify-between gap-2 transition-all ${
+            isActive
+              ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/50'
+              : 'border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+          }">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <p class="text-xs font-extrabold truncate">${escapeHtml(r.name)}</p>
+                <span class="px-1.5 py-0.5 rounded text-[8px] font-extrabold uppercase shrink-0 ${
+                  isGlobal
+                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                    : 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
+                }">${isGlobal ? 'GLOBAL' : 'LOCAL'}</span>
+              </div>
+              <p class="text-[10px] text-slate-400 truncate">${escapeHtml(r.subject || 'General')} • ${escapeHtml(r.code)}</p>
+            </div>
+            <span class="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 shrink-0">${isActive ? 'Active' : 'Join'}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderGroupMembers() {
+      const list = state.roomMembers;
+      document.getElementById('room-member-count').textContent = list.length;
+      const el = document.getElementById('group-members-list');
+      if (!state.activeRoom) {
+        el.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">select or create a room to see live members.</p>`;
+        return;
+      }
+      if (!list.length) {
+        el.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">no real students in this room yet.</p>`;
+        return;
+      }
+      el.innerHTML = list.map(m => `
+        <div class="flex items-center gap-2.5 p-2 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
+          <div class="relative">
+            <span class="w-8 h-8 rounded-full ${m.color || 'bg-indigo-600'} text-white text-sm flex items-center justify-center">${m.avatar || '🚀'}</span>
+            <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white dark:border-slate-900 ${m.online !== false ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-extrabold truncate">${escapeHtml(m.name)} ${m.uid === state.profile.uid ? '<span class="text-indigo-600">(you)</span>' : ''}</p>
+            <p class="text-[10px] text-slate-400 truncate">${escapeHtml(m.grade || '')} • ⚡ ${m.helperXP || m.xp || 0} XP</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderGroupMessages() {
+      const el = document.getElementById('group-messages-list');
+      if (!state.activeRoom) {
+        el.innerHTML = `<div class="h-full flex flex-col items-center justify-center text-center text-slate-400 p-6"><span class="text-4xl mb-2">🔒</span><p class="text-sm font-extrabold">no room selected</p><p class="text-xs mt-1 max-w-xs">click <strong>+ Create Room</strong> to start a Global or Local room, or enter a room code to join classmates.</p></div>`;
+        return;
+      }
+      if (!state.roomMessages.length) {
+        el.innerHTML = `<div class="h-full flex flex-col items-center justify-center text-center text-slate-400 p-6"><span class="text-3xl mb-2">👋</span><p class="text-sm font-bold">no messages in ${escapeHtml(state.activeRoom.code)} yet</p><p class="text-xs mt-1">send the first real-time message to start studying!</p></div>`;
+        return;
+      }
+      el.innerHTML = state.roomMessages.map(m => {
+        const isMe = m.uid === state.profile.uid;
+        const r = m.reactions || { '👍': 0, '🔥': 0, '❤️': 0 };
+        return `
+          <div class="flex ${isMe ? 'justify-end' : 'justify-start'} gap-2">
+            ${!isMe ? `<span class="w-8 h-8 rounded-full bg-indigo-600 text-white text-sm flex items-center justify-center shrink-0 mt-1">${m.avatar || '🚀'}</span>` : ''}
+            <div class="max-w-[78%] space-y-1">
+              <div class="flex items-center gap-2 ${isMe ? 'justify-end' : ''} text-[10px] text-slate-400 font-semibold">
+                <span>${escapeHtml(m.sender || 'Student')}</span>
+                <span>${formatTime(m.createdAt)}</span>
+              </div>
+              <div class="px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${isMe ? 'bg-indigo-600 text-white rounded-tr-sm' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-tl-sm'}">
+                ${escapeHtml(m.text)}
+              </div>
+              <div class="flex items-center gap-1 ${isMe ? 'justify-end' : ''}">
+                ${['👍', '🔥', '❤️'].map(em => `
+                  <button onclick="window.reactToMessage('${m.id}', '${em}')" class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors">
+                    ${em} ${r[em] || 0}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      el.scrollTop = el.scrollHeight;
+    }
+
+    window.sendGroupMessage = async (e) => {
+      e.preventDefault();
+      if (!state.activeRoom) {
+        showToast('Create or join a room first!', '⚠️');
+        return;
+      }
+      const input = document.getElementById('group-chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      const msgObj = {
+        uid: state.profile.uid,
+        sender: state.profile.name,
+        avatar: state.profile.avatar,
+        text,
+        reactions: { '👍': 0, '🔥': 0, '❤️': 0 },
+        createdAt: Date.now()
+      };
+      if (firebaseReady && currentUser && db) {
+        try {
+          await addDoc(collection(db, 'artifacts', appId, 'public', 'data', `lockedin_room_${state.activeRoom.code}`), msgObj);
+        } catch (err) {
+          showToast('Could not send message.', '⚠️');
+        }
+      } else {
+        state.roomMessages.push({ id: 'm-' + Date.now(), ...msgObj });
+        renderGroupMessages();
+      }
+      await logActivity('message', `sent a message in ${state.activeRoom.code}`);
+    };
+
+    window.reactToMessage = async (msgId, emoji) => {
+      if (!state.activeRoom) return;
+      const msg = state.roomMessages.find(m => m.id === msgId);
+      if (!msg) return;
+      const reactions = { ...(msg.reactions || { '👍': 0, '🔥': 0, '❤️': 0 }) };
+      reactions[emoji] = (reactions[emoji] || 0) + 1;
+      msg.reactions = reactions;
+      renderGroupMessages();
+      if (firebaseReady && currentUser && db) {
+        try {
+          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', `lockedin_room_${state.activeRoom.code}`, msgId), { reactions });
+        } catch (e) {}
+      }
+    };
+
+    // ---------- 4. AI DOUBT CLARIFIER (GEMINI API + CLEAN MATH) ----------
+    function renderAiChat() {
+      const el = document.getElementById('ai-chat-list');
+      el.innerHTML = state.aiChat.map((m, idx) => `
+        <div class="flex ${m.role === 'user' ? 'justify-end' : 'justify-start'} gap-2.5">
+          ${m.role === 'ai' ? `<div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 text-sm">✨</div>` : ''}
+          <div class="max-w-[85%] space-y-1.5">
+            <div class="px-4 py-3 rounded-2xl text-sm leading-relaxed whitespace-pre-line ${
+              m.role === 'user'
+                ? 'bg-indigo-600 text-white rounded-tr-sm'
+                : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-tl-sm'
+            }">${escapeHtml(cleanMathText(m.text))}</div>
+            ${m.role === 'ai' && idx > 0 ? `
+              <div class="flex flex-wrap gap-1.5">
+                <button onclick="window.aiToFlashcard(${idx})" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">
+                  + Turn into Flashcard
+                </button>
+                <button onclick="window.aiToDoubtBoard(${idx})" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
+                  + Save to Doubt Board
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `).join('');
+      el.scrollTop = el.scrollHeight;
+    }
+
+    window.useAiPrompt = (text) => {
+      document.getElementById('ai-input').value = text;
+      document.getElementById('ai-input').focus();
+    };
+
+    window.handleAiSubmit = async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('ai-input');
+      const q = input.value.trim();
+      if (!q) return;
+      input.value = '';
+      const subject = document.getElementById('ai-subject').value;
+      const style = document.getElementById('ai-style').value;
+
+      state.aiChat.push({ role: 'user', text: q });
+      renderAiChat();
+
+      const btn = document.getElementById('ai-send-btn');
+      btn.disabled = true;
+      btn.textContent = 'Thinking...';
+
+      const systemPrompt = `You are a helpful Class 6-10 school tutor for ${subject}. Style: ${style}. Do NOT use LaTeX, dollar signs ($), or backslashes for math. Use clean Unicode math symbols like ×, ÷, π, r², and units³ instead.`;
+      let replyText = '';
+
+      try {
+        const apiKey = "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: q }] }],
+            systemInstruction: { parts: [{ text: systemPrompt }] }
+          })
+        });
+        const data = await res.json();
+        replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      } catch (err) {
+        replyText = '';
+      }
+
+      if (!replyText) {
+        replyText = `Quick ${style} explanation for (${subject}):\n• Key idea: Break "${q}" into definition, main formula, and 1 example.\n• Clean math example: Area = πr², Volume of cuboid = l × w × h (units³).\n• Tip: Always write units at the end to avoid losing marks!`;
+      }
+
+      state.aiChat.push({ role: 'ai', text: cleanMathText(replyText) });
+      renderAiChat();
+      btn.disabled = false;
+      btn.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4"></i> Ask AI`;
+      lucide.createIcons();
+    };
+
+    window.aiToFlashcard = (idx) => {
+      const answer = cleanMathText(state.aiChat[idx]?.text || '');
+      const question = state.aiChat[idx - 1]?.text || 'AI Concept';
+      state.flashcards.unshift({
+        id: 'c-' + Date.now(),
+        subject: document.getElementById('ai-subject').value,
+        front: question.slice(0, 90),
+        back: answer.slice(0, 260),
+        mastered: false
+      });
+      state.cardIndex = 0;
+      window.renderFlashcards();
+      showToast('Saved as a flashcard!', '🃏');
+    };
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    window.handleChatFileSelect = (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (file.size > 750 * 1024) {
+        showToast(`File too large (${formatBytes(file.size)}). Max is 750 KB.`, '⚠️');
+        e.target.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.pendingChatFile = {
+          name: file.name,
+          type: file.type || 'application/octet-stream',
+          size: file.size,
+          sizeLabel: formatBytes(file.size),
+          dataUrl: reader.result
+        };
+        document.getElementById('chat-attachment-name').textContent = file.name;
+        document.getElementById('chat-attachment-size').textContent = formatBytes(file.size);
+        document.getElementById('chat-attachment-preview').classList.remove('hidden');
+        lucide.createIcons();
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.clearPendingChatFile = () => {
+      state.pendingChatFile = null;
+      document.getElementById('chat-file-input').value = '';
+      document.getElementById('chat-attachment-preview').classList.add('hidden');
+    };
+
+    window.openImagePreview = (src) => {
+      document.getElementById('image-preview-full').src = src;
+      window.openModal('image-preview-modal');
+    };
+
+    window.sendGroupMessage = async (e) => {
+      e.preventDefault();
+      if (!state.activeRoom) {
+        showToast('Create or join a room first!', '⚠️');
+        return;
+      }
+      const input = document.getElementById('group-chat-input');
+      const text = input.value.trim();
+      const attachment = state.pendingChatFile;
+      if (!text && !attachment) return;
+      input.value = '';
+      window.clearPendingChatFile();
+      const msgObj = {
+        uid: state.profile.uid,
+        sender: state.profile.name,
+        avatar: state.profile.avatar,
+        text,
+        attachment: attachment || null,
+        reactions: { '👍': 0, '🔥': 0, '❤️': 0 },
+        createdAt: Date.now()
+      };
+      if (firebaseReady && currentUser && db) {
+        try {
+          await addDoc(collection(db, 'artifacts', appId, 'public', 'data', `lockedin_room_${state.activeRoom.code}`), msgObj);
+        } catch (err) {
+          showToast('Could not send message.', '⚠️');
+        }
+      } else {
+        state.roomMessages.push({ id: 'm-' + Date.now(), ...msgObj });
+        renderGroupMessages();
+      }
+      await logActivity('message', attachment ? `shared a file in ${state.activeRoom.code}` : `sent a message in ${state.activeRoom.code}`);
+    };
+
+    window.loadDemoDateSheet = () => {
+      const d1 = new Date(Date.now() + 4 * 86400000).toISOString().split('T')[0];
+      const d2 = new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0];
+      const d3 = new Date(Date.now() + 10 * 86400000).toISOString().split('T')[0];
+      document.getElementById('syllabus-text-input').value =
+        `Math - ${d1} - Mensuration, Algebraic Expressions, Factorisation\n` +
+        `Science - ${d2} - Force & Pressure, Light, Sound\n` +
+        `History - ${d3} - When People Rebel, Civilising the Native`;
+      window.generateScheduleFromText();
+    };
+
+    window.generateScheduleFromText = () => {
+      const raw = document.getElementById('syllabus-text-input').value.trim();
+      if (!raw) { showToast('Upload a PDF or paste text first.', '⚠️'); return; }
+      const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+      const parsed = [];
+      lines.forEach((line, i) => {
+        const parts = line.split('-').map(p => p.trim());
+        if (parts.length >= 2) {
+          const subject = parts[0] || `Subject ${i + 1}`;
+          const date = /\d{4}-\d{2}-\d{2}/.test(parts[1]) ? parts[1] : new Date(Date.now() + (i + 3) * 86400000).toISOString().split('T')[0];
+          const chStr = parts.slice(2).join(', ') || 'Full Revision';
+          const chapters = chStr.split(',').map(c => ({ title: c.trim(), done: false })).filter(c => c.title);
+          parsed.push({ id: 'ex-' + Date.now() + i, subject, date, chapters });
+        }
+      });
+      if (!parsed.length) {
+        parsed.push({
+          id: 'ex-' + Date.now(),
+          subject: 'Uploaded Syllabus',
+          date: new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0],
+          chapters: [{ title: 'Review Extracted Notes', done: false }, { title: 'Practice Key Questions', done: false }]
+        });
+      }
+      state.exams = parsed;
+      renderExams();
+      showToast('auto study schedule generated!', '📅');
+    };
+
+    function renderExams() {
+      const exEl = document.getElementById('exams-list');
+      const schedEl = document.getElementById('auto-schedule-list');
+      if (!state.exams.length) {
+        exEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">no exams added yet. upload a PDF or click Load Demo Date Sheet.</p>`;
+        schedEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">your day-by-day plan will appear here.</p>`;
+        document.getElementById('exam-progress-bar').style.width = '0%';
+        document.getElementById('exam-progress-label').textContent = '0% Done';
+        return;
+      }
+
+      let total = 0, done = 0;
+      const planItems = [];
+
+      exEl.innerHTML = state.exams.map((ex, ei) => {
+        const daysLeft = Math.max(0, Math.ceil((new Date(ex.date) - Date.now()) / 86400000));
+        ex.chapters.forEach((c, ci) => {
+          total++;
+          if (c.done) done++;
+          planItems.push({ day: `Day ${(planItems.length % 5) + 1}`, subject: ex.subject, title: c.title, done: c.done });
+        });
+        return `
+          <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
+            <div class="flex items-center justify-between mb-2">
+              <p class="text-sm font-extrabold">${escapeHtml(ex.subject)}</p>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">${daysLeft} day(s) left</span>
+            </div>
+            <div class="space-y-1.5">
+              ${ex.chapters.map((c, ci) => `
+                <label class="flex items-center gap-2 text-xs cursor-pointer">
+                  <input type="checkbox" ${c.done ? 'checked' : ''} onchange="window.toggleChapter(${ei}, ${ci})" class="rounded text-indigo-600" />
+                  <span class="${c.done ? 'line-through text-slate-400' : ''}">${escapeHtml(c.title)}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      document.getElementById('exam-progress-bar').style.width = `${pct}%`;
+      document.getElementById('exam-progress-label').textContent = `${pct}% Done`;
+
+      schedEl.innerHTML = planItems.map(p => `
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 text-xs">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-lg bg-indigo-600 text-white font-bold text-[10px]">${p.day}</span>
+            <span class="font-bold text-slate-600 dark:text-slate-300">${escapeHtml(p.subject)}:</span>
+            <span class="${p.done ? 'line-through text-slate-400' : ''}">${escapeHtml(p.title)}</span>
+          </div>
+          <span>${p.done ? '✅' : '⏳'}</span>
+        </div>
+      `).join('');
+    }
+
+    window.toggleChapter = (ei, ci) => {
+      state.exams[ei].chapters[ci].done = !state.exams[ei].chapters[ci].done;
+      renderExams();
+    };
+
+    // ---------- 6. DOUBT BOARD & HELPER XP ----------
+    document.getElementById('doubt-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const post = {
+        author: state.profile.name,
+        authorUid: state.profile.uid,
+        avatar: state.profile.avatar,
+        subject: document.getElementById('doubt-subject').value,
+        type: document.getElementById('doubt-type').value,
+        topic: document.getElementById('doubt-topic').value.trim(),
+        body: document.getElementById('doubt-body').value.trim(),
+        status: 'Open',
+        upvotes: 0,
+        replies: [],
+        createdAt: Date.now()
+      };
+      e.target.reset();
+      window.closeModal('doubt-modal');
+      if (firebaseReady && currentUser && db) {
+        await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'studypulse_doubts'), post);
+      } else {
+        state.doubts.unshift({ id: 'd-' + Date.now(), ...post });
+        window.renderDoubts();
+      }
+      await logActivity('doubt', `posted a ${post.type.toLowerCase()}: "${post.topic}"`);
+      showToast('published to doubt board!', '📌');
+    });
+
+    window.renderDoubts = () => {
+      const subj = document.getElementById('doubt-filter-subject')?.value || 'All';
+      const status = document.getElementById('doubt-filter-status')?.value || 'All';
+      const filtered = state.doubts.filter(d => (subj === 'All' || d.subject === subj) && (status === 'All' || d.status === status));
+      const el = document.getElementById('doubts-list');
+      if (!filtered.length) {
+        el.innerHTML = `<div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-10 text-center text-slate-400"><p class="text-sm font-bold">no doubts posted yet.</p><p class="text-xs mt-1">be the first real student to ask a question or share notes!</p></div>`;
+        return;
+      }
+      el.innerHTML = filtered.map(d => `
+        <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-3">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-full bg-indigo-600 text-white text-sm flex items-center justify-center">${d.avatar || '🚀'}</span>
+              <div>
+                <p class="text-xs font-extrabold">${escapeHtml(d.author)}</p>
+                <p class="text-[10px] text-slate-400">${escapeHtml(d.subject)} • ${escapeHtml(d.type)}</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${d.status === 'Solved' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'}">${d.status}</span>
+          </div>
+          <div>
+            <h4 class="text-sm font-extrabold">${escapeHtml(d.topic)}</h4>
+            <p class="text-xs text-slate-600 dark:text-slate-300 mt-1 whitespace-pre-line">${escapeHtml(d.body)}</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <button onclick="window.upvoteDoubt('${d.id}')" class="px-3 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-bold">▲ Upvote (${d.upvotes || 0})</button>
+            ${d.status !== 'Solved' ? `<button onclick="window.markDoubtSolved('${d.id}')" class="px-3 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-xs font-bold">✅ Mark as Solved (+25 XP)</button>` : ''}
+          </div>
+        </div>
+      `).join('');
+    };
+
+    window.upvoteDoubt = async (id) => {
+      const d = state.doubts.find(x => x.id === id);
+      if (!d) return;
+      d.upvotes = (d.upvotes || 0) + 1;
+      window.renderDoubts();
+      if (firebaseReady && currentUser && db) {
+        try { await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'studypulse_doubts', id), { upvotes: d.upvotes }); } catch (e) {}
+      }
+    };
+
+    window.markDoubtSolved = async (id) => {
+      const d = state.doubts.find(x => x.id === id);
+      if (!d) return;
+      d.status = 'Solved';
+      state.profile.xp += 25;
+      renderHeaderInfo();
+      window.renderDoubts();
+      await syncUserProfileToCloud(true);
+      if (firebaseReady && currentUser && db) {
+        try { await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'studypulse_doubts', id), { status: 'Solved' }); } catch (e) {}
+      }
+      showToast('+25 Helper XP earned!', '⚡');
+    };
+
+    function renderLeaderboard() {
+      const el = document.getElementById('leaderboard-list');
+      if (!state.leaderboard.length) {
+        el.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">no Helper XP earned yet. solve a doubt to be #1!</p>`;
+        return;
+      }
+      el.innerHTML = state.leaderboard.map((u, i) => `
+        <div class="flex items-center justify-between p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="text-xs font-extrabold w-5 text-center text-indigo-600">#${i + 1}</span>
+            <span class="text-base">${u.avatar || '🚀'}</span>
+            <span class="text-xs font-bold truncate">${escapeHtml(u.name)}</span>
+          </div>
+          <span class="text-xs font-extrabold text-amber-600">⚡ ${u.helperXP || u.xp || 0}</span>
+        </div>
+      `).join('');
+    }
+
+    // ---------- 7. FLASHCARDS ----------
+    function getFilteredCards() {
+      const s = document.getElementById('card-filter-subject')?.value || 'All';
+      return state.flashcards.filter(c => s === 'All' || c.subject === s);
+    }
+
+    window.renderFlashcards = () => {
+      const cards = getFilteredCards();
+      const stage = document.getElementById('flashcard-stage');
+      stage.classList.remove('flipped');
+      const mastered = cards.filter(c => c.mastered).length;
+      document.getElementById('card-mastered-count').textContent = `Mastered: ${mastered}`;
+      document.getElementById('card-reviewed-count').textContent = `Reviewed: ${state.cardsReviewed}`;
+      if (!cards.length) {
+        document.getElementById('card-counter').textContent = 'Card 0 / 0';
+        document.getElementById('card-front-subject').textContent = 'Empty';
+        document.getElementById('card-front-text').textContent = 'No flashcards yet. Click Add Card!';
+        document.getElementById('card-back-text').textContent = 'Your answer will appear here.';
+        return;
+      }
+      state.cardIndex = state.cardIndex % cards.length;
+      const c = cards[state.cardIndex];
+      document.getElementById('card-counter').textContent = `Card ${state.cardIndex + 1} / ${cards.length}`;
+      document.getElementById('card-front-subject').textContent = c.subject;
+      document.getElementById('card-front-text').textContent = c.front;
+      document.getElementById('card-back-text').textContent = c.back;
+    };
+
+    window.nextFlashcard = () => { state.cardIndex++; window.renderFlashcards(); };
+    window.markFlashcard = (type) => {
+      const cards = getFilteredCards();
+      if (!cards.length) return;
+      cards[state.cardIndex].mastered = (type === 'mastered');
+      state.cardsReviewed++;
+      state.cardIndex++;
+      window.renderFlashcards();
+    };
+
+    document.getElementById('card-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.flashcards.unshift({
+        id: 'c-' + Date.now(),
+        subject: document.getElementById('card-subject').value,
+        front: document.getElementById('card-front').value.trim(),
+        back: document.getElementById('card-back').value.trim(),
+        mastered: false
+      });
+      e.target.reset();
+      state.cardIndex = 0;
+      window.closeModal('card-modal');
+      window.renderFlashcards();
+      showToast('flashcard added!', '🃏');
+    });
+
+    // ---------- 8. FOCUS TIMER & STREAKS ----------
+    const RING_CIRCUMFERENCE = 326.72;
+    function updateTimerDisplay() {
+      const m = Math.floor(state.timer.remaining / 60).toString().padStart(2, '0');
+      const s = (state.timer.remaining % 60).toString().padStart(2, '0');
+      document.getElementById('timer-display').textContent = `${m}:${s}`;
+      document.getElementById('room-synced-timer').textContent = `${m}:${s}`;
+      document.getElementById('timer-mode-label').textContent = state.timer.mode;
+      const pct = state.timer.total ? state.timer.remaining / state.timer.total : 1;
+      document.getElementById('timer-progress-ring').style.strokeDashoffset = RING_CIRCUMFERENCE * (1 - pct);
+    }
+
+    window.setTimerPreset = (mins) => {
+      clearInterval(state.timer.intervalId);
+      state.timer.running = false;
+      state.timer.total = mins * 60;
+      state.timer.remaining = mins * 60;
+      state.timer.mode = mins === 5 ? 'Short Break' : 'Focus Session';
+      document.getElementById('timer-start-btn').textContent = 'Start Focus';
+      updateTimerDisplay();
+    };
+
+    window.toggleTimer = () => {
+      const btn = document.getElementById('timer-start-btn');
+      if (state.timer.running) {
+        clearInterval(state.timer.intervalId);
+        state.timer.running = false;
+        btn.textContent = 'Resume';
+        return;
+      }
+      state.timer.running = true;
+      btn.textContent = 'Pause';
+      state.timer.intervalId = setInterval(() => {
+        if (state.timer.remaining > 0) {
+          state.timer.remaining--;
+          updateTimerDisplay();
+        } else {
+          clearInterval(state.timer.intervalId);
+          state.timer.running = false;
+          btn.textContent = 'Start Focus';
+          state.stats.sessions++;
+          state.stats.minutes += Math.round(state.timer.total / 60);
+          state.stats.week[new Date().getDay()] = 1;
+          renderStats();
+          showToast('focus session complete! streak updated!', '🔥');
+        }
+      }, 1000);
+    };
+
+    window.resetTimer = () => {
+      clearInterval(state.timer.intervalId);
+      state.timer.running = false;
+      state.timer.remaining = state.timer.total;
+      document.getElementById('timer-start-btn').textContent = 'Start Focus';
+      updateTimerDisplay();
+    };
+
+    function renderStats() {
+      document.getElementById('stat-streak').textContent = state.stats.streak;
+      document.getElementById('stat-minutes').textContent = state.stats.minutes;
+      document.getElementById('stat-sessions').textContent = state.stats.sessions;
+      const days = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+      document.getElementById('weekly-tracker').innerHTML = days.map((d, i) => `
+        <div class="py-2 rounded-xl text-[11px] font-bold ${state.stats.week[i] ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-400'}">${d}</div>
+      `).join('');
+    }
+
+    // ---------- 2. REAL-TIME ADMIN CORNER ----------
+    window.renderAdminDashboard = () => {
+      if (!state.isAdmin) return;
+      const users = state.allUsers.length ? state.allUsers : [state.profile];
+      const onlineUsers = users.filter(u => u.online !== false);
+      const activeRooms = new Set(onlineUsers.map(u => u.currentRoom).filter(r => r && r !== 'LOBBY'));
+      const msgCount = state.activityLog.filter(a => a.type === 'message').length || state.roomMessages.length;
+
+      document.getElementById('kpi-total-users').textContent = users.length;
+      document.getElementById('kpi-online-users').textContent = onlineUsers.length;
+      document.getElementById('kpi-active-rooms').textContent = activeRooms.size;
+      document.getElementById('kpi-total-doubts').textContent = state.doubts.length;
+      document.getElementById('kpi-total-messages').textContent = msgCount;
+
+      const q = (document.getElementById('admin-user-search')?.value || '').trim().toLowerCase();
+      const onlineOnly = document.getElementById('admin-online-only')?.checked || false;
+      const gradeFilter = document.getElementById('admin-grade-filter')?.value || 'all';
+
+      const filtered = users.filter(u => {
+        if (onlineOnly && u.online === false) return false;
+        if (gradeFilter !== 'all' && u.grade !== gradeFilter) return false;
+        if (q && !(u.name || '').toLowerCase().includes(q) && !(u.email || '').toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const tbody = document.getElementById('admin-users-tbody');
+      tbody.innerHTML = filtered.length ? filtered.map(u => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+          <td class="px-4 py-3">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-full ${u.color || 'bg-indigo-600'} text-white text-sm flex items-center justify-center shrink-0">${u.avatar || '🚀'}</span>
+              <div class="min-w-0">
+                <p class="font-bold truncate">${escapeHtml(u.name || 'Student')}</p>
+                <p class="text-[11px] text-slate-400 truncate">${escapeHtml(u.email || '—')}</p>
+              </div>
+            </div>
+          </td>
+          <td class="px-4 py-3 font-semibold">${escapeHtml(u.grade || '—')}</td>
+          <td class="px-4 py-3">
+            ${u.online !== false
+              ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 live-dot"></span>Online</span>`
+              : `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">Offline</span>`
+            }
+          </td>
+          <td class="px-4 py-3 font-bold text-indigo-600 dark:text-indigo-400">${escapeHtml(u.currentRoom || '—')}</td>
+          <td class="px-4 py-3 font-bold text-amber-600">⚡ ${u.helperXP || u.xp || 0}</td>
+          <td class="px-4 py-3 text-slate-400">${formatLastActive(u.lastActive)}</td>
+        </tr>
+      `).join('') : `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">No users match your filters.</td></tr>`;
+
+      const feedEl = document.getElementById('admin-activity-feed');
+      feedEl.innerHTML = state.activityLog.length ? state.activityLog.slice(0, 20).map(a => `
+        <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 flex items-start gap-2.5">
+          <span class="text-base shrink-0">${a.avatar || '🚀'}</span>
+          <div class="min-w-0 flex-1">
+            <p class="text-xs leading-snug"><strong class="font-bold">${escapeHtml(a.user)}</strong> ${escapeHtml(a.text)}</p>
+            <p class="text-[10px] text-slate-400 mt-1 uppercase font-bold">${escapeHtml(a.type)} • ${formatLastActive(a.createdAt)}</p>
+          </div>
+        </div>
+      `).join('') : `<p class="text-xs text-slate-400 text-center py-8">Waiting for live activity...</p>`;
+    };
+
+    // =====================================================
+    // NEW FEATURE 1: LECTURE STUDIO (VOICE + AI GENERATOR)
+    // =====================================================
+    function stopVideoPlayback() {
+      state.studio.videoPlaying = false;
+      if (state.studio.videoInterval) clearInterval(state.studio.videoInterval);
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    window.toggleLectureRecording = () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const statusEl = document.getElementById('studio-mic-status');
+      const btnLabel = document.getElementById('studio-record-label');
+      const dot = document.getElementById('studio-record-dot');
+
+      if (!SR) {
+        statusEl.textContent = 'Voice recognition is not supported in this browser. You can still type or paste your transcript below!';
+        showToast('Mic API unavailable — paste text instead.', '⚠️');
+        return;
+      }
+
+      if (state.studio.recording) {
+        state.studio.recording = false;
+        state.studio.recognition?.stop();
+        clearInterval(state.studio.timerId);
+        btnLabel.textContent = 'Start Recording';
+        dot.classList.remove('live-dot');
+        statusEl.textContent = 'Recording paused. Edit your transcript or click a generator button!';
+        return;
+      }
+
+      const rec = new SR();
+      rec.continuous = true;
+      rec.interimResults = false;
+      rec.lang = 'en-IN';
+      rec.onresult = (event) => {
+        const ta = document.getElementById('studio-transcript');
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          if (event.results[i].isFinal) {
+            ta.value += (ta.value ? ' ' : '') + event.results[i][0].transcript.trim();
+          }
+        }
+      };
+      rec.onerror = () => {
+        state.studio.recording = false;
+        clearInterval(state.studio.timerId);
+        btnLabel.textContent = 'Start Recording';
+        dot.classList.remove('live-dot');
+        statusEl.textContent = 'Mic error or permission denied. You can edit/paste text directly.';
+      };
+      rec.onend = () => {
+        if (state.studio.recording) rec.start();
+      };
+
+      state.studio.recognition = rec;
+      state.studio.recording = true;
+      state.studio.seconds = 0;
+      document.getElementById('studio-timer').textContent = '00:00';
+      state.studio.timerId = setInterval(() => {
+        state.studio.seconds++;
+        const m = String(Math.floor(state.studio.seconds / 60)).padStart(2, '0');
+        const s = String(state.studio.seconds % 60).padStart(2, '0');
+        document.getElementById('studio-timer').textContent = `${m}:${s}`;
+      }, 1000);
+
+      btnLabel.textContent = 'Stop Recording';
+      dot.classList.add('live-dot');
+      statusEl.textContent = 'Listening live... speak clearly or read your notes aloud.';
+      rec.start();
+    };
+
+    window.insertDemoTranscript = () => {
+      document.getElementById('studio-transcript').value =
+        "Today we learned about Force and Pressure. Force is a push or a pull acting on an object, measured in Newtons (N). It can change the speed, direction, or shape of an object. Pressure is force acting per unit area, so Pressure = Force ÷ Area. Its SI unit is Pascal (Pa). For example, sharp knives cut better because the smaller area increases pressure.";
+      showToast('Demo lecture loaded!', '⚡');
+    };
+
+    window.clearStudioTranscript = () => {
+      document.getElementById('studio-transcript').value = '';
+      document.getElementById('studio-timer').textContent = '00:00';
+    };
+
+    async function callGeminiStudio(prompt, sys) {
+      try {
+        const apiKey = "";
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            systemInstruction: { parts: [{ text: sys }] }
+          })
+        });
+        const data = await res.json();
+        return data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      } catch (e) {
+        return '';
+      }
+    }
+
+    window.generateStudioContent = async (mode) => {
+      stopVideoPlayback();
+      const transcript = document.getElementById('studio-transcript').value.trim();
+      if (!transcript) { showToast('Record or paste a transcript first!', '⚠️'); return; }
+      const subject = document.getElementById('studio-subject').value;
+      const titleEl = document.getElementById('studio-output-title');
+      const actionsEl = document.getElementById('studio-output-actions');
+      const bodyEl = document.getElementById('studio-output-body');
+      actionsEl.innerHTML = '';
+      bodyEl.innerHTML = `<div class="py-16 text-center text-indigo-600 dark:text-indigo-400 font-bold text-xs animate-pulse">✨ Generating ${mode} with AI...</div>`;
+
+      if (mode === 'notes') {
+        titleEl.textContent = 'structured study notes';
+        const sys = `You are a Class 6-10 tutor for ${subject}. Turn the transcript into concise bullet-point study notes, Key Definitions, and 2 Exam Tips. NEVER use LaTeX, $ symbols, or backslashes; use clean Unicode (×, ÷, π, r², √).`;
+        let text = await callGeminiStudio(transcript, sys);
+        if (!text) {
+          text = `Key Summary (${subject}):\n• Main Idea: ${transcript.slice(0, 140)}...\n\nImportant Points:\n• Focus on definitions, SI units, and formulas mentioned.\n• Relate the concept to 1 daily-life example.\n\nExam Tips:\n• Always underline key terms and write units at the end of answers.`;
+        }
+        const cleaned = cleanMathText(text);
+        bodyEl.innerHTML = `<div class="whitespace-pre-line text-sm text-slate-700 dark:text-slate-200">${escapeHtml(cleaned)}</div>`;
+        actionsEl.innerHTML = `<button onclick="window.copyStudioText()" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-[11px] font-bold">Copy</button>`;
+        state.studio.lastNotes = cleaned;
+      } else if (mode === 'flashcards') {
+        titleEl.textContent = 'generated flashcards';
+        const sys = `Return ONLY a valid JSON array of 4 to 5 objects with keys "front" and "back" for Class 6-10 ${subject} flashcards based on the transcript. No markdown, no LaTeX/$, use clean Unicode math symbols.`;
+        const raw = await callGeminiStudio(transcript, sys);
+        let cards = [];
+        try {
+          const jsonMatch = raw.match(/\[[\s\S]*\]/);
+          if (jsonMatch) cards = JSON.parse(jsonMatch[0]);
+        } catch (e) {}
+        if (!cards.length) {
+          cards = [
+            { front: `What is the main topic of this ${subject} note?`, back: transcript.slice(0, 120) },
+            { front: 'What formula or rule should you remember?', back: 'Check the relationship and SI units mentioned in the transcript.' },
+            { front: 'Give one real-world example of this concept.', back: 'Connect the definition directly to an everyday situation.' },
+            { front: 'Common exam mistake to avoid?', back: 'Forgetting units or skipping the formula step.' }
+          ];
+        }
+        state.studio.generatedCards = cards.map(c => ({ front: cleanMathText(c.front), back: cleanMathText(c.back), subject }));
+        actionsEl.innerHTML = `<button onclick="window.addAllStudioCards()" class="px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">+ Add All to Deck</button>`;
+        bodyEl.innerHTML = `<div class="space-y-2.5">${state.studio.generatedCards.map((c, i) => `
+          <div onclick="this.querySelector('.fc-ans').classList.toggle('hidden')" class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 cursor-pointer hover:border-emerald-400 transition-all">
+            <p class="text-[10px] font-bold uppercase text-emerald-600 mb-1">Card ${i + 1} (tap to reveal)</p>
+            <p class="text-xs font-extrabold">${escapeHtml(c.front)}</p>
+            <p class="fc-ans hidden mt-2 pt-2 border-t border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300">${escapeHtml(c.back)}</p>
+          </div>
+        `).join('')}</div>`;
+      } else if (mode === 'video') {
+        titleEl.textContent = 'explainer video player';
+        const sys = `Return ONLY a valid JSON array of 4 storyboard slides with keys "title", "visual", and "script" explaining the transcript for Class 6-10 ${subject}. No markdown, no LaTeX/$.`;
+        const raw = await callGeminiStudio(transcript, sys);
+        let slides = [];
+        try {
+          const jsonMatch = raw.match(/\[[\s\S]*\]/);
+          if (jsonMatch) slides = JSON.parse(jsonMatch[0]);
+        } catch (e) {}
+        if (!slides.length) {
+          slides = [
+            { title: `1. Quick Intro: ${subject}`, visual: 'Key topic overview card', script: `Let's quickly break down what you just recorded in ${subject}.` },
+            { title: '2. Core Concept', visual: 'Highlighted definition', script: transcript.slice(0, 150) },
+            { title: '3. Formula & Units', visual: 'Clean Unicode formula box', script: 'Always remember to write the formula first, substitute the values, and include the SI unit.' },
+            { title: '4. Exam Takeaway', visual: 'Checkmark revision badge', script: 'You are all set! Try revising this once more before your test.' }
+          ];
+        }
+        state.studio.videoSlides = slides.map(s => ({ title: cleanMathText(s.title), visual: cleanMathText(s.visual), script: cleanMathText(s.script) }));
+        state.studio.videoIdx = 0;
+        renderStudioVideoPlayer();
+      }
+    };
+
+    window.copyStudioText = () => copyText(state.studio.lastNotes || '', 'Notes copied!');
+
+    window.addAllStudioCards = () => {
+      state.studio.generatedCards.forEach(c => {
+        state.flashcards.unshift({ id: 'c-' + Date.now() + Math.random(), ...c, mastered: false });
+      });
+      state.cardIndex = 0;
+      window.renderFlashcards();
+      showToast(`Added ${state.studio.generatedCards.length} flashcards to your deck!`, '🃏');
+    };
+
+    function renderStudioVideoPlayer() {
+      const slides = state.studio.videoSlides;
+      if (!slides.length) return;
+      const s = slides[state.studio.videoIdx];
+      const pct = Math.round(((state.studio.videoIdx + 1) / slides.length) * 100);
+      document.getElementById('studio-output-body').innerHTML = `
+        <div class="rounded-2xl overflow-hidden border border-violet-200 dark:border-violet-800/60 bg-gradient-to-br from-slate-900 via-indigo-950 to-violet-950 text-white p-6 flex flex-col justify-between min-h-[270px]">
+          <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-violet-300">
+            <span>Slide ${state.studio.videoIdx + 1} / ${slides.length}</span>
+            <span>${escapeHtml(s.visual)}</span>
+          </div>
+          <div class="my-6 text-center space-y-3">
+            <h4 class="text-lg sm:text-xl font-extrabold">${escapeHtml(s.title)}</h4>
+            <p class="text-xs sm:text-sm text-indigo-100 leading-relaxed max-w-md mx-auto">${escapeHtml(s.script)}</p>
+          </div>
+          <div class="space-y-3">
+            <div class="w-full h-1.5 rounded-full bg-white/15 overflow-hidden">
+              <div class="h-full bg-violet-400 transition-all duration-300" style="width:${pct}%"></div>
+            </div>
+            <div class="flex items-center justify-center gap-2">
+              <button onclick="window.stepVideoSlide(-1)" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">← Prev</button>
+              <button onclick="window.toggleVideoPlayback()" class="px-4 py-1.5 rounded-xl bg-violet-500 hover:bg-violet-400 text-xs font-bold">${state.studio.videoPlaying ? '⏸ Pause' : '▶ Play with Voice'}</button>
+              <button onclick="window.stepVideoSlide(1)" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">Next →</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function speakSlide(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = 1.0;
+      window.speechSynthesis.speak(u);
+    }
+
+    window.stepVideoSlide = (delta) => {
+      const len = state.studio.videoSlides.length;
+      if (!len) return;
+      state.studio.videoIdx = (state.studio.videoIdx + delta + len) % len;
+      renderStudioVideoPlayer();
+      if (state.studio.videoPlaying) speakSlide(state.studio.videoSlides[state.studio.videoIdx].script);
+    };
+
+    window.toggleVideoPlayback = () => {
+      if (state.studio.videoPlaying) {
+        stopVideoPlayback();
+        renderStudioVideoPlayer();
+        return;
+      }
+      state.studio.videoPlaying = true;
+      renderStudioVideoPlayer();
+      speakSlide(state.studio.videoSlides[state.studio.videoIdx].script);
+      state.studio.videoInterval = setInterval(() => {
+        if (state.studio.videoIdx < state.studio.videoSlides.length - 1) {
+          state.studio.videoIdx++;
+          renderStudioVideoPlayer();
+          speakSlide(state.studio.videoSlides[state.studio.videoIdx].script);
+        } else {
+          stopVideoPlayback();
+          renderStudioVideoPlayer();
+        }
+      }, 5500);
+    };
+
+    // =====================================================
+    // NEW FEATURE 2: MATH FORMULAE HUB (CLEAN UNICODE)
+    // =====================================================
+    const MATH_FORMULAE = [
+      { cat: 'Number Systems & Arithmetic', title: 'HCF × LCM Relation', formula: 'HCF(a, b) × LCM(a, b) = a × b', hint: 'Find the missing HCF or LCM for any two positive integers.' },
+      { cat: 'Number Systems & Arithmetic', title: 'Simple & Compound Interest', formula: 'SI = (P × R × T) ÷ 100 | A = P(1 + R ÷ 100)ⁿ', hint: 'Use SI for flat yearly interest, CI for compounding.' },
+      { cat: 'Algebra & Polynomials', title: 'Square Identities', formula: '(a + b)² = a² + 2ab + b² | (a − b)² = a² − 2ab + b²', hint: 'Quickly expand or factorise quadratic expressions.' },
+      { cat: 'Algebra & Polynomials', title: 'Difference of Squares', formula: 'a² − b² = (a + b)(a − b)', hint: 'Fast mental calculation and factorisation.' },
+      { cat: 'Linear & Quadratic Equations', title: 'Quadratic Formula', formula: 'x = (−b ± √(b² − 4ac)) ÷ 2a', hint: 'Solve ax² + bx + c = 0 when splitting the middle term is hard.' },
+      { cat: 'Linear & Quadratic Equations', title: 'Discriminant (Nature of Roots)', formula: 'D = b² − 4ac', hint: 'D > 0: 2 real roots; D = 0: equal roots; D < 0: no real roots.' },
+      { cat: 'Geometry & Triangles', title: 'Pythagoras Theorem', formula: 'h² = p² + b²', hint: 'Right-angled triangles: find hypotenuse or missing leg.' },
+      { cat: 'Geometry & Triangles', title: 'Sum of Angles in a Polygon', formula: 'Sum = (n − 2) × 180°', hint: 'Interior angle sum for any n-sided polygon.' },
+      { cat: 'Mensuration (Area & Volume)', title: 'Circle Area & Circumference', formula: 'Area = πr² | Circumference = 2πr', hint: 'Remember π ≈ 22 ÷ 7 or 3.14.' },
+      { cat: 'Mensuration (Area & Volume)', title: 'Cylinder Volume & CSA', formula: 'V = πr²h | CSA = 2πrh', hint: 'Use for pipes, cans, and cylindrical tanks.' },
+      { cat: 'Mensuration (Area & Volume)', title: 'Cone & Sphere Volume', formula: 'Cone = (1 ÷ 3)πr²h | Sphere = (4 ÷ 3)πr³', hint: 'Don’t forget cubic units (cm³, m³).' },
+      { cat: 'Trigonometry', title: 'Basic Trig Ratios', formula: 'sin θ = P ÷ H | cos θ = B ÷ H | tan θ = P ÷ B', hint: 'Right-angled triangles with reference angle θ.' },
+      { cat: 'Trigonometry', title: 'Pythagorean Identities', formula: 'sin²θ + cos²θ = 1 | 1 + tan²θ = sec²θ', hint: 'Standard proof questions in Class 10 board exams.' },
+      { cat: 'Coordinate Geometry', title: 'Distance Formula', formula: 'd = √((x₂ − x₁)² + (y₂ − y₁)²)', hint: 'Find exact distance between two points (x₁, y₁) and (x₂, y₂).' },
+      { cat: 'Coordinate Geometry', title: 'Midpoint Formula', formula: 'M = ((x₁ + x₂) ÷ 2, (y₁ + y₂) ÷ 2)', hint: 'Find the center point of any line segment.' },
+      { cat: 'Statistics & Probability', title: 'Mean (Average)', formula: 'Mean = (Sum of observations) ÷ (Total count)', hint: 'Best measure for balanced numerical datasets.' },
+      { cat: 'Statistics & Probability', title: 'Theoretical Probability', formula: 'P(E) = Favourable outcomes ÷ Total outcomes (0 ≤ P(E) ≤ 1)', hint: 'Coin, dice, and card probability problems.' }
+    ];
+
+    window.setFormulaCategory = (cat) => { state.formulaCategory = cat; window.renderFormulae(); };
+    window.copyFormula = (idx) => {
+      const f = MATH_FORMULAE[idx];
+      if (f) copyText(`${f.title}: ${f.formula}`, 'Formula copied!');
+    };
+
+    window.renderFormulae = () => {
+      const cats = ['All', ...new Set(MATH_FORMULAE.map(f => f.cat))];
+      const catEl = document.getElementById('formula-categories');
+      catEl.innerHTML = cats.map(c => `
+        <button onclick="window.setFormulaCategory('${escapeHtml(c)}')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0 transition-all ${
+          state.formulaCategory === c
+            ? 'bg-indigo-600 text-white shadow-sm'
+            : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+        }">${escapeHtml(c)}</button>
+      `).join('');
+
+      const q = (document.getElementById('formula-search')?.value || '').trim().toLowerCase();
+      const filtered = MATH_FORMULAE.map((f, i) => ({ ...f, idx: i })).filter(f => {
+        if (state.formulaCategory !== 'All' && f.cat !== state.formulaCategory) return false;
+        if (q && !f.title.toLowerCase().includes(q) && !f.cat.toLowerCase().includes(q) && !f.formula.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const grid = document.getElementById('formula-grid');
+      grid.innerHTML = filtered.length ? filtered.map(f => `
+        <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col justify-between gap-3">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">${escapeHtml(f.cat)}</span>
+            <h4 class="text-sm font-extrabold mt-0.5">${escapeHtml(f.title)}</h4>
+            <div class="mt-2.5 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 font-bold text-sm text-slate-800 dark:text-slate-100 tracking-wide">${escapeHtml(f.formula)}</div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-2">💡 ${escapeHtml(f.hint)}</p>
+          </div>
+          <button onclick="window.copyFormula(${f.idx})" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-indigo-100 dark:bg-slate-800 dark:hover:bg-indigo-950/60 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors">📋 Copy Formula</button>
+        </div>
+      `).join('') : `<p class="col-span-full text-center text-sm text-slate-400 py-10">No formulae match your search.</p>`;
+    };
+
+    // =====================================================
+    // NEW FEATURE 3: DAILY PLANNER (LOCALSTORAGE)
+    // =====================================================
+    function savePlanner() { localStorage.setItem('lockedin_planner_v1', JSON.stringify(state.plannerTasks)); }
+
+    window.setPlannerFilter = (f) => {
+      state.plannerFilter = f;
+      ['all', 'pending', 'done'].forEach(k => {
+        document.getElementById(`pf-${k}`).className = k === f
+          ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white'
+          : 'px-3 py-1.5 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400';
+      });
+      window.renderPlanner();
+    };
+
+    window.addPlannerTask = (e) => {
+      e.preventDefault();
+      state.plannerTasks.unshift({
+        id: 't-' + Date.now(),
+        title: document.getElementById('pl-title').value.trim(),
+        time: document.getElementById('pl-time').value.trim() || 'Anytime',
+        subject: document.getElementById('pl-subject').value,
+        priority: document.getElementById('pl-priority').value,
+        done: false
+      });
+      savePlanner();
+      e.target.reset();
+      window.renderPlanner();
+      showToast('Task added to planner!', '✅');
+    };
+
+    window.togglePlannerTask = (id) => {
+      const t = state.plannerTasks.find(x => x.id === id);
+      if (t) { t.done = !t.done; savePlanner(); window.renderPlanner(); }
+    };
+
+    window.deletePlannerTask = (id) => {
+      state.plannerTasks = state.plannerTasks.filter(x => x.id !== id);
+      savePlanner();
+      window.renderPlanner();
+    };
+
+    window.renderPlanner = () => {
+      document.getElementById('planner-date-label').textContent = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      const total = state.plannerTasks.length;
+      const done = state.plannerTasks.filter(t => t.done).length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      document.getElementById('planner-progress-text').textContent = `${pct}% (${done}/${total})`;
+      document.getElementById('planner-progress-bar').style.width = `${pct}%`;
+
+      const filtered = state.plannerTasks.filter(t => {
+        if (state.plannerFilter === 'pending') return !t.done;
+        if (state.plannerFilter === 'done') return t.done;
+        return true;
+      });
+      const el = document.getElementById('planner-tasks-list');
+      if (!filtered.length) {
+        el.innerHTML = `<div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-10 text-center text-slate-400 text-xs font-bold">No tasks in this view. Add one on the left!</div>`;
+        return;
+      }
+      el.innerHTML = filtered.map(t => {
+        const pColor = t.priority === 'High' ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+          : t.priority === 'Medium' ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
+          : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300';
+        return `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex items-center justify-between gap-3">
+            <label class="flex items-start gap-3 flex-1 cursor-pointer min-w-0">
+              <input type="checkbox" ${t.done ? 'checked' : ''} onchange="window.togglePlannerTask('${t.id}')" class="mt-0.5 rounded text-indigo-600 w-4 h-4" />
+              <div class="min-w-0">
+                <p class="text-sm font-bold ${t.done ? 'line-through text-slate-400' : ''}">${escapeHtml(t.title)}</p>
+                <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                  <span class="text-[10px] font-bold text-slate-400">🕒 ${escapeHtml(t.time)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">${escapeHtml(t.subject)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[9px] font-bold ${pColor}">${t.priority}</span>
+                </div>
+              </div>
+            </label>
+            <button onclick="window.deletePlannerTask('${t.id}')" class="p-1.5 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-400 hover:text-rose-600 text-xs" title="Delete">🗑</button>
+          </div>
+        `;
+      }).join('');
+    };
+
+    // =====================================================
+    // NEW FEATURE 4: JOURNALLING BOOK CORNER (LOCALSTORAGE)
+    // =====================================================
+    const JOURNAL_PROMPTS = [
+      'What clicked for you today?',
+      "One thing you're proud of finishing?",
+      'What drained your energy today, and how can tomorrow be lighter?',
+      'Which chapter feels less scary now?',
+      'Write a 2-line pep talk to your exam-week self.'
+    ];
+
+    window.setJournalMood = (mood) => {
+      state.journalMood = mood;
+      document.querySelectorAll('.mood-btn').forEach(b => {
+        b.className = b.dataset.mood === mood
+          ? 'mood-btn px-2.5 py-1 rounded-xl text-[11px] font-bold bg-indigo-600 text-white'
+          : 'mood-btn px-2.5 py-1 rounded-xl text-[11px] font-bold bg-white/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+      });
+    };
+
+    window.nextJournalPrompt = () => {
+      state.journalPromptIdx = (state.journalPromptIdx + 1) % JOURNAL_PROMPTS.length;
+      document.getElementById('journal-prompt-text').textContent = JOURNAL_PROMPTS[state.journalPromptIdx];
+    };
+
+    window.saveJournalEntry = (e) => {
+      e.preventDefault();
+      state.journalEntries.unshift({
+        id: 'j-' + Date.now(),
+        title: document.getElementById('journal-title').value.trim(),
+        body: document.getElementById('journal-body').value.trim(),
+        mood: state.journalMood,
+        date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+      });
+      localStorage.setItem('lockedin_journal_v1', JSON.stringify(state.journalEntries));
+      e.target.reset();
+      window.renderJournal();
+      showToast('Saved to your journal!', '📔');
+    };
+
+    window.deleteJournalEntry = (id) => {
+      state.journalEntries = state.journalEntries.filter(x => x.id !== id);
+      localStorage.setItem('lockedin_journal_v1', JSON.stringify(state.journalEntries));
+      window.renderJournal();
+    };
+
+    window.renderJournal = () => {
+      const el = document.getElementById('journal-entries-list');
+      if (!state.journalEntries.length) {
+        el.innerHTML = `<p class="text-xs text-slate-400 text-center py-10">No pages written yet. Write your first reflection on the left!</p>`;
+        return;
+      }
+      el.innerHTML = state.journalEntries.map(j => `
+        <div class="p-3.5 rounded-2xl bg-amber-50/50 dark:bg-slate-800/60 border border-amber-200/50 dark:border-slate-700 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-bold text-amber-700 dark:text-amber-400">${escapeHtml(j.date)} • ${escapeHtml(j.mood)}</span>
+            <button onclick="window.deleteJournalEntry('${j.id}')" class="text-[11px] text-slate-400 hover:text-rose-500">✕</button>
+          </div>
+          <h4 class="text-xs font-extrabold">${escapeHtml(j.title)}</h4>
+          <p class="text-xs text-slate-600 dark:text-slate-300 whitespace-pre-line">${escapeHtml(j.body)}</p>
+        </div>
+      `).join('');
+    };
+
+    lucide.createIcons();
+
+    // Register Service Worker for PWA install & offline support
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
