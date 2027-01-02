@@ -194,6 +194,10 @@
         </div>
 
         <div class="flex items-center gap-2 shrink-0">
+          <button id="header-pro-btn" onclick="window.openModal('pro-upgrade-modal')" class="px-2.5 py-1 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-xs font-extrabold flex items-center gap-1 shadow-sm transition-all active:scale-95">
+            <span>💎</span><span class="hidden sm:inline">Go Pro</span>
+          </button>
+
           <span class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-xs font-bold border border-amber-200/60 dark:border-amber-800/50">
             ⚡ <span id="header-xp">0</span> XP
           </span>
@@ -977,6 +981,53 @@
     <img id="image-preview-full" src="" alt="Preview" class="max-h-[85vh] max-w-full rounded-2xl shadow-2xl" />
   </div>
 
+  <!-- PRO UPGRADE MODAL -->
+  <div id="pro-upgrade-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-indigo-200 dark:border-indigo-800/70 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-lg font-extrabold flex items-center gap-2"><span>💎</span> locked.in <span class="text-indigo-600 dark:text-indigo-400">Pro</span></h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Unlock unlimited Group Study Rooms, Daily Planner, Journal &amp; AI tools.</p>
+        </div>
+        <button type="button" onclick="window.closeModal('pro-upgrade-modal')" class="text-slate-400 hover:text-slate-600 font-bold text-sm">✕</button>
+      </div>
+
+      <!-- 4 Pricing Plans -->
+      <div class="grid grid-cols-2 gap-2.5" id="pro-plans-grid">
+        <button type="button" data-plan="1m" onclick="window.selectProPlan('1m', '1 Month — ₹49')" class="pro-plan-card text-left p-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-indigo-500 transition-all cursor-pointer active:scale-[0.98]">
+          <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400">1 Month</p>
+          <p class="text-xl font-extrabold mt-0.5">₹49</p>
+          <p class="text-[10px] text-slate-400">₹49 / month</p>
+        </button>
+        <button type="button" data-plan="3m" onclick="window.selectProPlan('3m', '3 Months — ₹129')" class="pro-plan-card text-left p-3 rounded-2xl border-2 border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/50 relative hover:border-indigo-500 transition-all cursor-pointer active:scale-[0.98]">
+          <span class="absolute -top-2 right-2 px-1.5 py-0.5 rounded-full bg-indigo-600 text-white text-[9px] font-extrabold uppercase">Popular</span>
+          <p class="text-[11px] font-bold text-indigo-700 dark:text-indigo-300">3 Months</p>
+          <p class="text-xl font-extrabold text-indigo-700 dark:text-indigo-200 mt-0.5">₹129</p>
+          <p class="text-[10px] text-indigo-600/80 dark:text-indigo-300/80">~₹43/mo • Save 12%</p>
+        </button>
+        <button type="button" data-plan="6m" onclick="window.selectProPlan('6m', '6 Months — ₹239')" class="pro-plan-card text-left p-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-indigo-500 transition-all cursor-pointer active:scale-[0.98]">
+          <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400">6 Months</p>
+          <p class="text-xl font-extrabold mt-0.5">₹239</p>
+          <p class="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">~₹40/mo • Save 19%</p>
+        </button>
+        <button type="button" data-plan="1y" onclick="window.selectProPlan('1y', '1 Year — ₹399')" class="pro-plan-card text-left p-3 rounded-2xl border border-amber-300 dark:border-amber-700/70 bg-amber-50/60 dark:bg-amber-950/30 hover:border-indigo-500 transition-all cursor-pointer active:scale-[0.98]">
+          <p class="text-[11px] font-bold text-amber-700 dark:text-amber-300">1 Year 🔥</p>
+          <p class="text-xl font-extrabold text-amber-700 dark:text-amber-200 mt-0.5">₹399</p>
+          <p class="text-[10px] text-amber-700/80 dark:text-amber-300/80">~₹33/mo • Save 32%</p>
+        </button>
+      </div>
+
+      <p id="pro-selected-plan-note" class="text-[11px] text-center font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 px-3 py-2 rounded-xl border border-indigo-200/70 dark:border-indigo-800/60">
+        Selected: 3 Months — ₹129 • Pay via UPI / DM for your unlock code!
+      </p>
+
+      <form onsubmit="window.unlockProWithCode(event)" class="flex items-center gap-2">
+        <input type="text" id="pro-code-input" required placeholder="Enter unlock code..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0 transition-all active:scale-95">Unlock</button>
+      </form>
+    </div>
+  </div>
+
   <script>
     const appId = 'lockedin-v1';
     let firebaseReady = false;
@@ -987,11 +1038,34 @@
       return currentUser;
     }
 
+    async function syncUserProfileToCloud(online = true) {
+      if (!state.profile || !state.profile.uid) return;
+      const userObj = {
+        ...state.profile,
+        online,
+        currentRoom: state.activeRoom ? state.activeRoom.code : 'LOBBY',
+        helperXP: state.profile.xp || 0,
+        lastActive: Date.now()
+      };
+      const existingIdx = state.allUsers.findIndex(u => u.uid === userObj.uid);
+      if (existingIdx >= 0) {
+        state.allUsers[existingIdx] = { ...state.allUsers[existingIdx], ...userObj };
+      } else {
+        state.allUsers.push(userObj);
+      }
+      if (firebaseReady && currentUser && db) {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'studypulse_users', userObj.uid), userObj, { merge: true });
+        } catch (e) {}
+      }
+    }
+
     const state = {
       theme: 'light',
       authMode: 'signup',
       signedIn: false,
       isAdmin: false,
+      isPro: localStorage.getItem('lockedin_pro') === 'true',
       profile: { uid: '', name: 'Student', email: '', grade: 'Class 8', avatar: '🚀', xp: 0, color: 'bg-indigo-600' },
       activeRoom: null,
       createRoomVisibility: 'global',
@@ -1136,6 +1210,11 @@
     };
 
     window.openCreateRoomModal = () => {
+      if (!state.isPro && !state.isAdmin) {
+        window.openModal('pro-upgrade-modal');
+        showToast('Creating rooms is a locked.in Pro feature!', '💎');
+        return;
+      }
       const codeEl = document.getElementById('cr-code');
       const nameEl = document.getElementById('cr-name');
       if (codeEl) codeEl.value = generateRoomCode();
@@ -1144,102 +1223,63 @@
       window.openModal('create-room-modal');
     };
 
-    window.setRoomVisibility = (vis) => {
-      state.createRoomVisibility = vis;
-      const gBtn = document.getElementById('cr-vis-global');
-      const lBtn = document.getElementById('cr-vis-local');
-      if (gBtn && lBtn) {
-        if (vis === 'global') {
-          gBtn.className = 'p-3 rounded-2xl border-2 border-indigo-600 bg-indigo-50 dark:bg-indigo-950/50 text-left transition-all';
-          lBtn.className = 'p-3 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/50 text-left transition-all';
-        } else {
-          lBtn.className = 'p-3 rounded-2xl border-2 border-amber-500 bg-amber-50 dark:bg-amber-950/50 text-left transition-all';
-          gBtn.className = 'p-3 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/50 text-left transition-all';
-        }
-      }
-    };
+    window.unlockProWithCode = (e) => {
+      e.preventDefault();
+      const input = document.getElementById('pro-code-input');
+      const code = (input?.value || '').trim().toUpperCase();
 
-    function renderHeaderInfo() {
-      const av = document.getElementById('header-avatar');
-      const un = document.getElementById('header-username');
-      const xp = document.getElementById('header-xp');
-      const rc = document.getElementById('header-room-code');
-      const src = document.getElementById('sidebar-room-code');
-      const crt = document.getElementById('chat-room-title');
-      const crs = document.getElementById('chat-room-subject');
-      const crcs = document.getElementById('chat-room-code-sub');
-      const badge = document.getElementById('chat-room-visibility-badge');
-      const cloud = document.getElementById('cloud-status-badge');
+      // Add as many unique codes here as you need (one per paying student)
+      const VALID_PRO_CODES = [
+        'LOCKPRO-2027',
+        'PRO-A1B2',
+        'PRO-C3D4',
+        'PRO-E5F6',
+        'PRO-G7H8',
+        'PRO-J9K2',
+        'PRO-M3N4',
+        'PRO-P5Q6',
+        'PRO-R7S8',
+        'PRO-T9U2',
+        'PRO-V3W4',
+        'PRO-X5Y6'
+      ];
 
-      if (av) av.textContent = state.profile.avatar || '🚀';
-      if (un) un.textContent = state.profile.name || 'Student';
-      if (xp) xp.textContent = state.profile.xp || 0;
-      const roomCode = state.activeRoom ? state.activeRoom.code : 'NONE';
-      if (rc) rc.textContent = roomCode;
-      if (src) src.textContent = roomCode;
-      if (crt) crt.textContent = state.activeRoom ? state.activeRoom.name : 'No Room Selected';
-      if (crs) crs.textContent = state.activeRoom ? (state.activeRoom.subject || 'General') : 'General';
-      if (crcs) crcs.textContent = state.activeRoom ? state.activeRoom.code : '—';
+      const usedCodes = JSON.parse(localStorage.getItem('lockedin_used_codes') || '[]');
 
-      if (badge) {
-        if (state.activeRoom) {
-          const isG = state.activeRoom.visibility === 'global';
-          badge.classList.remove('hidden');
-          badge.textContent = isG ? 'GLOBAL' : 'LOCAL';
-          badge.className = `px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider ${
-            isG
-              ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-              : 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
-          }`;
-        } else {
-          badge.classList.add('hidden');
-        }
-      }
-
-      if (cloud) {
-        cloud.innerHTML = firebaseReady
-          ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 live-dot"></span> Live Sync'
-          : '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Local Mode';
-      }
-
-      const hAdmin = document.getElementById('header-admin-btn');
-      const dAdmin = document.getElementById('desktop-admin-tab');
-      if (hAdmin) hAdmin.classList.toggle('hidden', !state.isAdmin);
-      if (dAdmin) dAdmin.classList.toggle('hidden', !state.isAdmin);
-    }
-
-    function updateRoomMembersFromUsers() {
-      if (!state.activeRoom) {
-        state.roomMembers = [];
+      if (!VALID_PRO_CODES.includes(code)) {
+        showToast('Invalid unlock code. Please check and try again.', '⚠️');
         return;
       }
-      const inRoom = state.allUsers.filter(u => u.currentRoom === state.activeRoom.code);
-      if (!inRoom.find(u => u.uid === state.profile.uid)) {
-        inRoom.unshift({ ...state.profile, online: true, currentRoom: state.activeRoom.code });
+      if (usedCodes.includes(code)) {
+        showToast('This code has already been used.', '⚠️');
+        return;
       }
-      state.roomMembers = inRoom;
-    }
 
-    async function syncUserProfileToCloud(online = true) {
-      const payload = {
-        uid: state.profile.uid,
-        name: state.profile.name,
-        email: state.profile.email,
-        grade: state.profile.grade,
-        avatar: state.profile.avatar,
-        color: state.profile.color || 'bg-indigo-600',
-        helperXP: state.profile.xp || 0,
-        xp: state.profile.xp || 0,
-        online,
-        currentRoom: state.activeRoom ? state.activeRoom.code : 'LOBBY',
-        lastActive: Date.now()
-      };
-      if (firebaseReady && currentUser && db) {
-        try {
-          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'studypulse_users', state.profile.uid), payload, { merge: true });
-        } catch (e) {}
+      usedCodes.push(code);
+      localStorage.setItem('lockedin_used_codes', JSON.stringify(usedCodes));
+      state.isPro = true;
+      localStorage.setItem('lockedin_pro', 'true');
+      localStorage.setItem('lockedin_pro_code', code);
+      if (input) input.value = '';
+      window.closeModal('pro-upgrade-modal');
+      renderHeaderInfo();
+      showToast('Welcome to locked.in Pro! All features unlocked.', '💎');
+    };
+
+    window.selectProPlan = (planKey, label) => {
+      document.querySelectorAll('.pro-plan-card').forEach(btn => {
+        const isSelected = btn.dataset.plan === planKey;
+        btn.classList.toggle('border-2', isSelected);
+        btn.classList.toggle('border-indigo-600', isSelected);
+        btn.classList.toggle('ring-2', isSelected);
+        btn.classList.toggle('ring-indigo-500/30', isSelected);
+      });
+      const note = document.getElementById('pro-selected-plan-note');
+      if (note) {
+        note.textContent = `Selected: ${label} • Pay via UPI / DM for your unlock code!`;
       }
-    }
+      showToast(`Selected ${label}`, '💎');
+    };
 
     async function logActivity(type, text) {
       const item = {
@@ -1340,6 +1380,73 @@
         if (tab) window.switchTab(tab);
       });
     });
+
+    function renderHeaderInfo() {
+      const av = document.getElementById('header-avatar');
+      const un = document.getElementById('header-username');
+      const xp = document.getElementById('header-xp');
+      const rm = document.getElementById('header-room-code');
+      const srm = document.getElementById('sidebar-room-code');
+      const crt = document.getElementById('chat-room-title');
+      const crs = document.getElementById('chat-room-subject');
+      const crcs = document.getElementById('chat-room-code-sub');
+      const proBtn = document.getElementById('header-pro-btn');
+      const adminBtn = document.getElementById('header-admin-btn');
+      const desktopAdminTab = document.getElementById('desktop-admin-tab');
+      const visBadge = document.getElementById('chat-room-visibility-badge');
+
+      if (av) av.textContent = state.profile.avatar || '🚀';
+      if (un) un.textContent = state.profile.name || 'Student';
+      if (xp) xp.textContent = state.profile.xp || 0;
+
+      const roomCode = state.activeRoom ? state.activeRoom.code : 'NONE';
+      if (rm) rm.textContent = roomCode;
+      if (srm) srm.textContent = roomCode;
+      if (crt) crt.textContent = state.activeRoom ? state.activeRoom.name : 'No Room Selected';
+      if (crs) crs.textContent = state.activeRoom ? (state.activeRoom.subject || 'General') : 'General';
+      if (crcs) crcs.textContent = state.activeRoom ? state.activeRoom.code : '—';
+
+      if (visBadge) {
+        if (state.activeRoom) {
+          const isGlobal = state.activeRoom.visibility === 'global';
+          visBadge.classList.remove('hidden');
+          visBadge.textContent = isGlobal ? 'GLOBAL' : 'LOCAL';
+          visBadge.className = `px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider ${
+            isGlobal
+              ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+              : 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
+          }`;
+        } else {
+          visBadge.classList.add('hidden');
+        }
+      }
+
+      if (proBtn) {
+        if (state.isPro || state.isAdmin) {
+          proBtn.innerHTML = '<span>💎</span><span class="hidden sm:inline">PRO</span>';
+          proBtn.className = 'px-2.5 py-1 rounded-xl bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300/70 text-xs font-extrabold flex items-center gap-1 shadow-sm transition-all active:scale-95';
+        } else {
+          proBtn.innerHTML = '<span>💎</span><span class="hidden sm:inline">Go Pro</span>';
+          proBtn.className = 'px-2.5 py-1 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-xs font-extrabold flex items-center gap-1 shadow-sm transition-all active:scale-95';
+        }
+      }
+
+      if (adminBtn) adminBtn.classList.toggle('hidden', !state.isAdmin);
+      if (desktopAdminTab) desktopAdminTab.classList.toggle('hidden', !state.isAdmin);
+    }
+
+    function updateRoomMembersFromUsers() {
+      if (!state.activeRoom) {
+        state.roomMembers = [];
+        return;
+      }
+      const code = state.activeRoom.code;
+      const members = state.allUsers.filter(u => u.currentRoom === code);
+      if (!members.find(m => m.uid === state.profile.uid)) {
+        members.unshift({ ...state.profile, online: true, currentRoom: code });
+      }
+      state.roomMembers = members;
+    }
 
     async function enterAppShell() {
       state.signedIn = true;
@@ -2570,6 +2677,11 @@
 
     window.addPlannerTask = (e) => {
       e.preventDefault();
+      if (!state.isPro && !state.isAdmin && state.plannerTasks.length >= 3) {
+        window.openModal('pro-upgrade-modal');
+        showToast('Free plan allows 3 tasks. Upgrade to Pro for unlimited!', '💎');
+        return;
+      }
       state.plannerTasks.unshift({
         id: 't-' + Date.now(),
         title: document.getElementById('pl-title').value.trim(),
@@ -2663,6 +2775,11 @@
 
     window.saveJournalEntry = (e) => {
       e.preventDefault();
+      if (!state.isPro && !state.isAdmin && state.journalEntries.length >= 1) {
+        window.openModal('pro-upgrade-modal');
+        showToast('Upgrade to Pro for unlimited journal pages!', '💎');
+        return;
+      }
       state.journalEntries.unshift({
         id: 'j-' + Date.now(),
         title: document.getElementById('journal-title').value.trim(),
